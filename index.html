@@ -28,12 +28,10 @@
         <div class="cta-row"><a class="primary-btn" href="#commander">Passer une commande</a><a class="ghost-btn" href="#services">Voir les tarifs</a></div>
         <ul class="trust-list"><li>Prix affichés en FC</li><li>Aucun mot de passe demandé</li><li>Suivi de commande</li></ul>
       </div>
-      <div class="hero-panel" aria-hidden="true">
-        <div class="mock-head"><span></span><span></span><span></span></div>
-        <div class="mock-row"><small>Service</small><b>Abonnés Instagram</b></div>
-        <div class="mock-row"><small>Quantité</small><b>1 000</b></div>
-        <div class="mock-row total"><small>Total estimé</small><b>— FC</b></div>
-        <div class="mock-bar"><i></i></div>
+      <div class="hero-panel">
+        <div class="hp-head"><b>Tarifs en direct</b><span>pour 1 000 · en FC</span></div>
+        <ul class="hp-list" id="heroPrices"><li class="muted">Chargement des tarifs…</li></ul>
+        <a class="ghost-btn full" href="#services">Voir tout le catalogue</a>
       </div>
     </section>
 
@@ -89,6 +87,7 @@
     <section class="section" id="services">
       <div class="section-heading"><div><span class="eyebrow">TARIFS</span><h2>Catalogue et prix en FC</h2></div>
         <input class="search" id="search" type="search" placeholder="Rechercher un service…" aria-label="Rechercher un service"></div>
+      <div class="chips" id="catChips"></div>
       <div class="card table-wrap">
         <table><thead><tr><th>ID</th><th>Service</th><th>Prix / 1 000</th><th>Min</th><th>Max</th></tr></thead>
         <tbody id="catalogBody"><tr><td colspan="5" class="empty">Chargement du catalogue…</td></tr></tbody></table>

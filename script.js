@@ -3,6 +3,9 @@ const $ = id => document.getElementById(id);
 const fc = n => new Intl.NumberFormat('fr-FR').format(Math.round(n)).replace(/\u202f|\u00a0/g, ' ') + ' FC';
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 let services = [];
+let catFilter = 'all';
+let ordersEnabled = true;
+const icoHTML = p => `<img src="logo-${p}.svg" alt="" onerror="this.replaceWith(document.createTextNode('${NAMES[p][0]}'))">`;
 let platform = '';
 let armed = false, armTimer;
 function disarm() { armed = false; clearTimeout(armTimer); $('orderBtn').textContent = 'Valider la commande'; }
@@ -45,7 +48,7 @@ function fillServices() {
 }
 function renderCatalog() {
   const q = $('search').value.trim().toLowerCase();
-  const list = services.filter(s => !q || (s.name + s.category).toLowerCase().includes(q));
+  const list = services.filter(s => (catFilter === 'all' || s.platform === catFilter) && (!q || (s.name + s.category).toLowerCase().includes(q)));
   let html = '', last = '';
   list.forEach(s => {
     if (s.category !== last) { html += `<tr class="cat-row"><td colspan="5">${esc(s.category)}</td></tr>`; last = s.category; }
@@ -53,7 +56,18 @@ function renderCatalog() {
   });
   $('catalogBody').innerHTML = html || '<tr><td colspan="5" class="empty">Aucun service trouvé.</td></tr>';
 }
+function renderVitrine() {
+  const have = ORDER.filter(p => services.some(s => s.platform === p));
+  $('heroPrices').innerHTML = have.slice(0, 6).map(p => {
+    const l = services.filter(s => s.platform === p), min = Math.min(...l.map(s => s.per1000));
+    return `<li><span class="ico">${icoHTML(p)}</span><span class="nm">${NAMES[p]}</span><span class="pr"><small>à partir de</small>${fc(min)}</span></li>`;
+  }).join('');
+  $('catChips').innerHTML = [['all', 'Tout']].concat(have.map(p => [p, NAMES[p]])).map(([p, n]) =>
+    `<button type="button" class="chip" data-f="${p}" aria-pressed="${p === catFilter}">${n}</button>`).join('');
+}
 function renderMe(me) {
+  ordersEnabled = me.ordersEnabled !== false;
+  if (!ordersEnabled) { $('orderBtn').disabled = true; $('orderMsg').className = 'form-msg'; $('orderMsg').innerHTML = '<span class="notice">Les commandes ouvrent très bientôt. Tu peux déjà consulter les tarifs.</span>'; }
   $('balance').textContent = $('chipBalance').textContent = fc(me.balance);
   $('clientCode').textContent = me.code;
   const cls = s => /Completed|Terminée/.test(s) ? 'done' : /Cancel|Annul|Refund|Rembours/.test(s) ? 'bad' : '';
@@ -67,11 +81,12 @@ async function init() {
   loadMe();
   try {
     services = await call('/api/services');
-    renderPlatforms(); renderCatalog();
+    renderPlatforms(); renderCatalog(); renderVitrine();
   } catch (e) {
     $('category').innerHTML = '<option>Indisponible</option>';
     $('catalogBody').innerHTML = '<tr><td colspan="5" class="empty">Le catalogue est momentanément indisponible. Réessaie dans un instant.</td></tr>';
     $('orderBtn').disabled = true;
+    $('heroPrices').innerHTML = '<li class="muted">Tarifs momentanément indisponibles.</li>';
   }
 }
 $('category').addEventListener('change', fillServices);
@@ -79,6 +94,7 @@ $('platforms').addEventListener('click', e => { const b = e.target.closest('.pla
 $('service').addEventListener('change', () => { disarm(); updatePrice(); });
 $('quantity').addEventListener('input', () => { disarm(); updatePrice(); });
 $('search').addEventListener('input', renderCatalog);
+$('catChips').addEventListener('click', e => { const b = e.target.closest('.chip'); if (b) { catFilter = b.dataset.f; renderVitrine(); renderCatalog(); } });
 
 $('orderForm').addEventListener('submit', async e => {
   e.preventDefault();
