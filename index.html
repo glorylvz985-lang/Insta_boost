@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#ffffff">
+  <meta name="description" content="INSTA BOOST : services de croissance pour réseaux sociaux, payables en francs congolais. Commande en quelques clics.">
+  <title>INSTA BOOST — Services réseaux sociaux en FC</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#"><span class="brand-mark">IB</span><span>INSTA <b>BOOST</b><small>by Lunia TsL Groupe</small></span></a>
+    <nav id="nav">
+      <a href="#commander">Commander</a><a href="#services">Services</a><a href="#how">Fonctionnement</a><a href="#faq">FAQ</a>
+    </nav>
+    <a class="balance-chip" href="#portefeuille" title="Mon solde"><span>Solde</span><b id="chipBalance">0 FC</b></a>
+    <button class="menu-btn" id="menuBtn" aria-label="Ouvrir le menu" aria-expanded="false">☰</button>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="hero-copy">
+        <span class="eyebrow">SERVICES POUR RÉSEAUX SOCIAUX</span>
+        <h1>Développe ta présence en ligne, <span>payée en francs congolais.</span></h1>
+        <p>Choisis un service, colle ton lien, indique la quantité : le prix s’affiche en FC avant de valider. Pas d’abonnement, tu utilises ton solde quand tu veux.</p>
+        <div class="cta-row"><a class="primary-btn" href="#commander">Passer une commande</a><a class="ghost-btn" href="#services">Voir les tarifs</a></div>
+        <ul class="trust-list"><li>Prix affichés en FC</li><li>Aucun mot de passe demandé</li><li>Suivi de commande</li></ul>
+      </div>
+      <div class="hero-panel" aria-hidden="true">
+        <div class="mock-head"><span></span><span></span><span></span></div>
+        <div class="mock-row"><small>Service</small><b>Abonnés Instagram</b></div>
+        <div class="mock-row"><small>Quantité</small><b>1 000</b></div>
+        <div class="mock-row total"><small>Total estimé</small><b>— FC</b></div>
+        <div class="mock-bar"><i></i></div>
+      </div>
+    </section>
+
+    <section class="section" id="commander">
+      <div class="section-heading"><div><span class="eyebrow">NOUVELLE COMMANDE</span><h2>Commander un service</h2></div></div>
+      <div class="order-grid">
+        <form class="card order-form" id="orderForm" novalidate>
+          <div class="field"><span class="lbl">1. Choisis la plateforme</span>
+            <div class="platforms" id="platforms" role="radiogroup" aria-label="Plateforme"><p class="muted">Chargement…</p></div>
+          </div>
+          <label><span>2. Type de service</span>
+            <select id="category"><option>—</option></select>
+          </label>
+          <label><span>3. Service</span>
+            <select id="service" required><option>—</option></select>
+          </label>
+          <p class="svc-info" id="svcInfo"></p>
+          <label><span>4. Lien du profil ou de la publication</span>
+            <input id="link" type="url" inputmode="url" placeholder="https://www.instagram.com/ton_profil" required>
+          </label>
+          <label><span>5. Quantité <span class="hint" id="qtyHint"></span></span>
+            <input id="quantity" type="number" min="1" step="1" placeholder="1000" required>
+          </label>
+          <div class="price-line"><span>Total à payer</span><strong id="price">0 FC</strong></div>
+          <button class="primary-btn full" id="orderBtn" type="submit">Valider la commande</button>
+          <p class="form-msg" id="orderMsg" role="status"></p>
+        </form>
+
+        <aside class="card wallet" id="portefeuille">
+          <span class="eyebrow">MON PORTEFEUILLE</span>
+          <strong class="balance" id="balance">0 FC</strong>
+          <p class="muted">Ton identifiant client : <b class="code" id="clientCode">—</b></p>
+          <div class="note">
+            <b>Ajouter du solde</b>
+            <p>Les recharges sont créditées manuellement après paiement. Envoie ton identifiant client et le montant (à partir de 2 000 FC) à l’équipe :</p>
+            <div class="amount-grid">
+              <span>2 000</span><span>3 000</span><span>4 000</span><span>6 000</span><span>10 000</span><span>25 000</span>
+            </div>
+            <p class="fineprint">Montants proposés en FC. Le solde est lié à cet appareil/navigateur : ne vide pas tes cookies sans noter ton identifiant.</p>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <section class="section" id="orders">
+      <div class="section-heading"><div><span class="eyebrow">SUIVI</span><h2>Mes commandes</h2></div><button class="ghost-btn small" id="refreshBtn">Actualiser</button></div>
+      <div class="card table-wrap">
+        <table><thead><tr><th>N°</th><th>Service</th><th>Quantité</th><th>Prix</th><th>Statut</th></tr></thead>
+        <tbody id="ordersBody"><tr><td colspan="5" class="empty">Aucune commande pour le moment.</td></tr></tbody></table>
+      </div>
+    </section>
+
+    <section class="section" id="services">
+      <div class="section-heading"><div><span class="eyebrow">TARIFS</span><h2>Catalogue et prix en FC</h2></div>
+        <input class="search" id="search" type="search" placeholder="Rechercher un service…" aria-label="Rechercher un service"></div>
+      <div class="card table-wrap">
+        <table><thead><tr><th>ID</th><th>Service</th><th>Prix / 1 000</th><th>Min</th><th>Max</th></tr></thead>
+        <tbody id="catalogBody"><tr><td colspan="5" class="empty">Chargement du catalogue…</td></tr></tbody></table>
+      </div>
+      <p class="fineprint">Les délais et la qualité varient selon le service. Les résultats ne sont pas garantis et dépendent des règles de chaque plateforme.</p>
+    </section>
+
+    <section class="section" id="how">
+      <span class="eyebrow">SIMPLE ET TRANSPARENT</span><h2>Comment ça marche ?</h2>
+      <div class="steps">
+        <div><b>01</b><h3>Ajoute du solde</h3><p>Recharge ton portefeuille en francs congolais. Ton solde est utilisable à tout moment.</p></div>
+        <div><b>02</b><h3>Choisis ton service</h3><p>Sélectionne la plateforme, colle ton lien et indique la quantité. Le prix s’affiche avant validation.</p></div>
+        <div><b>03</b><h3>Suis ta commande</h3><p>La commande démarre automatiquement et son statut est visible dans « Mes commandes ».</p></div>
+      </div>
+    </section>
+
+    <section class="section" id="faq">
+      <span class="eyebrow">QUESTIONS FRÉQUENTES</span><h2>FAQ</h2>
+      <div class="faq">
+        <details><summary>Faut-il donner mon mot de passe ?</summary><p>Non, jamais. Seul le lien public de ton profil ou de ta publication est nécessaire. Le compte doit être public.</p></details>
+        <details><summary>Combien de temps prend une commande ?</summary><p>Le démarrage est généralement rapide, mais le délai dépend du service choisi et de la quantité demandée.</p></details>
+        <details><summary>Que se passe-t-il si une commande échoue ?</summary><p>Si le fournisseur refuse la commande, ton solde est automatiquement remboursé.</p></details>
+        <details><summary>Les résultats sont-ils garantis ?</summary><p>Non. Les services dépendent de plateformes tierces et peuvent varier. Certains services proposent un rechargement en cas de baisse.</p></details>
+        <details><summary>Comment recharger mon solde ?</summary><p>Contacte l’équipe avec ton identifiant client et le montant choisi ; ton solde est crédité après confirmation du paiement.</p></details>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <a class="brand footer-brand" href="#"><span class="brand-mark">IB</span><span>INSTA <b>BOOST</b><small>by Lunia TsL Groupe</small></span></a>
+    <p>© <span id="year"></span> INSTA BOOST. Tous droits réservés.</p>
+    <small>Une initiative de Lunia TsL Groupe. Service indépendant, non affilié à Instagram, TikTok, Facebook, YouTube ou aux autres plateformes citées.</small>
+  </footer>
+  <script src="script.js"></script>
+</body>
+</html>
