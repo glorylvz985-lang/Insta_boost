@@ -109,7 +109,7 @@ function renderMe(m, quiet) {
   me._seen = true;
   $('balance').textContent = $('chipBalance').textContent = fc(m.balance);
   $('clientCode').textContent = m.code;
-  renderGoogle(m.google);
+  renderAccount(m);
   $('minDep').textContent = new Intl.NumberFormat('fr-FR').format(m.minDeposit || 3000).replace(/[\u202f\u00a0]/g, ' ');
   $('payBtn').textContent = `Payer · min. ${fc(m.minDeposit || 3000)}`;
   $('payBtn').href = m.payUrl || '#';
@@ -145,11 +145,25 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && Da
 /* ---------- Connexion Google ---------- */
 const GOOGLE_CLIENT_ID = '854083223280-qtvin7nr2im93s78fuapn4tc5hanp2gb.apps.googleusercontent.com';
 let gReady = false;
-function renderGoogle(g) {
-  $('gUser').hidden = !g; $('gBtn').hidden = !!g; $('gHint').hidden = !!g;
-  if (!g) return;
-  $('gName').textContent = g.name || g.email; $('gMail').textContent = g.email;
-  $('gPic').hidden = !g.picture; if (g.picture) $('gPic').src = g.picture;
+const dfmt = t => new Date(t).toLocaleString('fr-FR', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+function renderAccount(m) {
+  const g = m.google, st = m.stats || { count: 0, spent: 0, active: 0 };
+  $('gUser').hidden = !g; $('gOff').hidden = !!g;
+  $('chipAv').hidden = !(g && g.picture); if (g && g.picture) $('chipPic').src = g.picture;
+  $('pBalance').textContent = fc(m.balance); $('pCode').textContent = m.code;
+  $('pOrders').textContent = st.count.toLocaleString('fr-FR'); $('pSpent').textContent = fc(st.spent); $('pActive').textContent = st.active;
+  if (g) {
+    $('gName').textContent = g.name || g.email; $('gMail').textContent = g.email;
+    $('gPic').hidden = !g.picture; if (g.picture) $('gPic').src = g.picture;
+    $('gSince').textContent = g.since ? 'Membre depuis le ' + new Date(g.since).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
+  }
+  const linked = !!g && m.email === g.email;
+  $('emailForm').hidden = linked; $('stepEmail').hidden = linked;
+  if (linked) { $('emailMsg').className = 'form-msg ok'; $('emailMsg').textContent = `Paiement lié à ton compte Google. Sur la page de paiement, utilise cet e-mail : ${g.email}`; }
+  else if (/^Paiement lié/.test($('emailMsg').textContent)) $('emailMsg').textContent = '';
+  const dep = m.deposits || [];
+  $('depBody').innerHTML = dep.length ? dep.map(d => `<tr><td>${esc(dfmt(d.t))}</td><td class="num gainx">+${fc(d.amount)}</td><td>${esc(d.src || 'Dépôt')}</td></tr>`).join('')
+    : '<tr><td colspan="3" class="empty">Aucun dépôt pour le moment.</td></tr>';
 }
 function initGoogle() {
   if (gReady) return;
@@ -170,7 +184,7 @@ async function onGoogle(resp) {
 $('gOut').addEventListener('click', async () => {
   try { await post('/api/logout'); } catch {}
   if (window.google && google.accounts) google.accounts.id.disableAutoSelect();
-  me = { balance: 0, email: '', payUrl: '#', minDeposit: 3000 }; $('gMsg').textContent = ''; $('email').value = '';
+  me = { balance: 0, email: '', payUrl: '#', minDeposit: 3000 }; $('gMsg').textContent = ''; $('emailMsg').textContent = ''; $('email').value = '';
   await loadMe(true);
 });
 
@@ -229,7 +243,7 @@ $('year').textContent = new Date().getFullYear();
 
 /* ---------- Animations au défilement ---------- */
 (function () {
-  const els = document.querySelectorAll('.section-heading,.order-form,.wallet,#orders .card,#services .card,.steps>div,.faq details,.hero-panel,.how>h2');
+  const els = document.querySelectorAll('.section-heading,.order-form,.wallet,#orders .card,#services .card,.steps>div,.faq details,.hero-panel,.how>h2,.account-grid>.card');
   els.forEach(el => { el.classList.add('reveal'); const i = [...el.parentNode.children].indexOf(el); el.style.setProperty('--d', Math.min(i, 4) * 90 + 'ms'); });
   if (!('IntersectionObserver' in window)) { els.forEach(el => el.classList.add('in')); return; }
   const io = new IntersectionObserver(es => es.forEach(en => { if (en.isIntersecting) { en.target.classList.add('in'); io.unobserve(en.target); } }), { threshold: 0.06, rootMargin: '0px 0px -6% 0px' });

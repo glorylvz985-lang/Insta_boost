@@ -15,9 +15,10 @@
   <header class="topbar">
     <a class="brand" href="#"><span class="brand-mark">IB</span><span>INSTA <b>BOOST</b><small>by Lunia TsL Groupe</small></span></a>
     <nav id="nav">
-      <a href="#commander">Commander</a><a href="#services">Services</a><a href="#how">Fonctionnement</a><a href="#faq">FAQ</a>
+      <a href="#commander">Commander</a><a href="#compte">Mon compte</a><a href="#services">Services</a><a href="#how">Fonctionnement</a><a href="#faq">FAQ</a>
     </nav>
-    <a class="balance-chip" href="#portefeuille" title="Mon solde"><span>Solde</span><b id="chipBalance">0 FC</b></a>
+    <a class="balance-chip" href="#paiement" title="Mon solde"><span>Solde</span><b id="chipBalance">0 FC</b></a>
+    <a class="avatar-btn" id="chipAv" href="#compte" title="Mon profil" hidden><img id="chipPic" alt="" referrerpolicy="no-referrer"></a>
     <button class="menu-btn" id="menuBtn" aria-label="Ouvrir le menu" aria-expanded="false">☰</button>
   </header>
 
@@ -66,32 +67,59 @@
           <span class="eyebrow">MON PORTEFEUILLE</span>
           <strong class="balance" id="balance">0 FC</strong>
           <p class="muted">Identifiant client : <b class="code" id="clientCode">—</b></p>
-          <div class="gbox">
+          <a class="primary-btn full" href="#paiement" style="margin-top:16px">Recharger mon solde</a>
+          <a class="ghost-btn full" href="#compte" style="margin-top:8px">Mon profil</a>
+          <p class="fineprint">Le solde est lié à ton compte. Connecte-toi avec Google pour le retrouver sur tous tes appareils.</p>
+        </aside>
+      </div>
+    </section>
+
+    <section class="section" id="compte">
+      <div class="section-heading"><div><span class="eyebrow">MON COMPTE</span><h2>Profil et paiement</h2></div></div>
+      <div class="account-grid">
+        <div class="card profile" id="profil">
+          <div id="gOff" class="p-off">
+            <h3>Connecte-toi pour accéder à ton profil</h3>
+            <p class="muted">Retrouve ton solde, tes commandes et ton historique de paiements sur tous tes appareils.</p>
             <div id="gBtn"></div>
-            <div class="guser" id="gUser" hidden>
+          </div>
+          <div id="gUser" hidden>
+            <div class="p-head">
               <img id="gPic" alt="" referrerpolicy="no-referrer" hidden>
-              <div class="gtxt"><b id="gName"></b><small id="gMail"></small></div>
+              <div class="p-id"><b id="gName"></b><small id="gMail"></small><span class="since" id="gSince"></span></div>
               <button type="button" class="ghost-btn small" id="gOut">Déconnexion</button>
             </div>
-            <p class="fineprint" id="gHint">Connecte-toi avec Google pour retrouver ton solde et tes commandes sur tous tes appareils.</p>
-            <p class="form-msg" id="gMsg" role="status"></p>
+            <div class="p-stats">
+              <div><small>Solde</small><b id="pBalance">0 FC</b></div>
+              <div><small>Commandes</small><b id="pOrders">0</b></div>
+              <div><small>Total dépensé</small><b id="pSpent">0 FC</b></div>
+              <div><small>En cours</small><b id="pActive">0</b></div>
+            </div>
+            <p class="muted" style="margin-top:14px">Identifiant client : <b class="code" id="pCode">—</b></p>
+            <div class="p-links"><a class="ghost-btn small" href="#commander">Nouvelle commande</a><a class="ghost-btn small" href="#orders">Mes commandes</a></div>
           </div>
-          <div class="note">
-            <b>Recharger · minimum <span id="minDep">3 000</span> FC</b>
-            <ol class="pay-steps">
-              <li>Enregistre l’e-mail que tu utiliseras pour payer.</li>
-              <li>Appuie sur « Payer » et termine le paiement avec <u>le même e-mail</u>.</li>
-              <li>Ton solde est crédité automatiquement.</li>
-            </ol>
-            <form class="email-form" id="emailForm" novalidate>
-              <input id="email" type="email" inputmode="email" autocomplete="email" placeholder="ton@email.com" aria-label="Ton e-mail de paiement" required>
-              <button class="ghost-btn small" type="submit">Enregistrer</button>
-            </form>
-            <p class="form-msg" id="emailMsg" role="status"></p>
-            <a class="primary-btn full" id="payBtn" href="#" target="_blank" rel="noopener">Payer · min. 3 000 FC</a>
-            <p class="fineprint">Le solde est lié à cet appareil/navigateur : ne vide pas tes cookies sans noter ton identifiant.</p>
-          </div>
-        </aside>
+          <p class="form-msg" id="gMsg" role="status"></p>
+        </div>
+
+        <div class="card pay" id="paiement">
+          <span class="eyebrow">PAIEMENT</span>
+          <h3>Recharger mon solde</h3>
+          <p class="muted">Minimum <b><span id="minDep">3 000</span> FC</b>. Ton solde est crédité automatiquement après le paiement.</p>
+          <ol class="pay-steps">
+            <li id="stepEmail">Enregistre l’e-mail que tu utiliseras pour payer.</li>
+            <li>Appuie sur « Payer » et termine le paiement avec <u>le même e-mail</u>.</li>
+            <li>Ton solde est crédité automatiquement, en général en moins d’une minute.</li>
+          </ol>
+          <form class="email-form" id="emailForm" novalidate>
+            <input id="email" type="email" inputmode="email" autocomplete="email" placeholder="ton@email.com" aria-label="Ton e-mail de paiement" required>
+            <button class="ghost-btn small" type="submit">Enregistrer</button>
+          </form>
+          <p class="form-msg" id="emailMsg" role="status"></p>
+          <a class="primary-btn full" id="payBtn" href="#" target="_blank" rel="noopener">Payer · min. 3 000 FC</a>
+          <h4 class="dep-title">Historique des dépôts</h4>
+          <div class="table-wrap dep-wrap"><table><thead><tr><th>Date</th><th>Montant</th><th>Source</th></tr></thead>
+            <tbody id="depBody"><tr><td colspan="3" class="empty">Aucun dépôt pour le moment.</td></tr></tbody></table></div>
+        </div>
       </div>
     </section>
 
@@ -128,6 +156,7 @@
     <section class="section" id="faq">
       <span class="eyebrow">QUESTIONS FRÉQUENTES</span><h2>FAQ</h2>
       <div class="faq">
+        <details><summary>À quoi sert la connexion avec Google ?</summary><p>Elle te permet de retrouver ton solde, tes commandes et ton historique de dépôts sur tous tes appareils. Nous ne recevons jamais ton mot de passe Google, seulement ton nom, ton e-mail et ta photo.</p></details>
         <details><summary>Faut-il donner mon mot de passe ?</summary><p>Non, jamais. Seul le lien public de ton profil ou de ta publication est nécessaire. Le compte doit être public.</p></details>
         <details><summary>Combien de temps prend une commande ?</summary><p>Le démarrage est généralement rapide, mais le délai dépend du service choisi et de la quantité demandée.</p></details>
         <details><summary>Que se passe-t-il si une commande échoue ?</summary><p>Si le fournisseur refuse la commande, ton solde est automatiquement remboursé.</p></details>
