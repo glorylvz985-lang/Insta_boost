@@ -212,6 +212,48 @@ async function processPayment(evt, rawText) {
   return entry;
 }
 
+// --- Connexion Google ---
+async function verifyGoogle(credential) {
+  if (typeof credential !== 'string' || credential.length < 100 || credential.length > 4096) throw new Error('Jeton Google invalide.');
+  let info;
+  try {
+    const r = await fetch('https://oauth2.googleapis.com/tokeninfo?id_token=' + encodeURIComponent(credential), { signal: AbortSignal.timeout(10000) });
+    info = await r.json(); if (!r.ok) throw new Error('refusé');
+  } catch { throw new Error('Connexion Google refusée. Réessaie.'); }
+  const issOk = info.iss === 'accounts.google.com' || info.iss === 'https://accounts.google.com';
+  if (info.aud !== GOOGLE_CLIENT_ID || !issOk || String(info.email_verified) !== 'true' || !info.sub || Number(info.exp) * 1000 < Date.now()) throw new Error('Connexion Google refusée.');
+  const email = String(info.email || '').toLowerCase();
+  if (!EMAIL_RE.test(email)) throw new Error('Adresse Google invalide.');
+  const pic = String(info.picture || '');
+  return { sub: String(info.sub), email, name: String(info.name || '').slice(0, 80), picture: /^https:\/\//.test(pic) ? pic.slice(0, 300) : '' };
+}
+async function finishGoogle(u, s) {
+  const target = (await redis('GET', 'g:' + u.sub)) || (await redis('GET', 'e:' + u.email)) || s.sid;
+  if (target !== s.sid) {                                       // on rapatrie le solde et les commandes de la session anonyme
+    const bal = Number(await redis('GET', 'w:' + s.sid)) || 0;
+    if (bal > 0) {
+      const left = await redis('DECRBY', 'w:' + s.sid, bal);
+      if (left >= 0) await redis('INCRBY', 'w:' + target, bal); else await redis('INCRBY', 'w:' + s.sid, bal);
+    }
+    const oh = (await redis('HGETALL', 'o:' + s.sid)) || [];
+    for (let i = 0; i < oh.length; i += 2) await redis('HSET', 'o:' + target, oh[i], oh[i + 1]);
+    if (oh.length) await redis('DEL', 'o:' + s.sid);
+  }
+  await redis('SET', 'g:' + u.sub, target);
+  await redis('SET', 'c:' + target.slice(0, 8).toUpperCase(), target, 'NX');
+  let since = Date.now(); try { since = JSON.parse(await redis('GET', 'gp:' + target)).since || since; } catch {}
+  const google = { since, email: u.email, name: u.name, picture: u.picture };
+  await redis('SET', 'gp:' + target, JSON.stringify(google));
+  const credited = await attachEmail(target, u.email);          // l'e-mail Google devient l'e-mail de paiement
+  return { google, credited: Math.max(0, credited), cookie: target !== s.sid ? sidCookie(target) : null };
+}
+async function readForm(req) {
+  if (req.body && typeof req.body === 'object' && !Buffer.isBuffer(req.body)) return req.body;
+  let b = typeof req.body === 'string' ? req.body : '';
+  if (!b) { for await (const c of req) { b += c; if (b.length > 20000) throw new Error('trop gros'); } }
+  return Object.fromEntries(new URLSearchParams(b));
+}
+
 function isAdmin(token) {
   return ADMIN_TOKEN.length >= 16 && typeof token === 'string' && token.length === ADMIN_TOKEN.length &&
     crypto.timingSafeEqual(Buffer.from(token), Buffer.from(ADMIN_TOKEN));
@@ -292,6 +334,21 @@ module.exports = async (req, res) => {
       return send(res, 200, { ok: true }, { 'Set-Cookie': 'ib_sid=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0' });
     }
 
+    // Retour de Google en mode redirection (appareils où la fenêtre est bloquée) : on vérifie, puis on renvoie un ticket
+    if (req.method === 'POST' && path === '/api/google-redirect') {
+      const back = loc => { res.statusCode = 302; res.setHeader('Location', loc); res.setHeader('Cache-Control', 'no-store'); res.end(); };
+      try {
+        if (!STORAGE || await rateLimit(req, 12)) return back('/?gerr=1#compte');
+        const f = await readForm(req);
+        const ck = (req.headers.cookie || '').match(/(?:^|;\s*)g_csrf_token=([^;]+)/);
+        if (!f.credential || !f.g_csrf_token || (ck && ck[1] !== f.g_csrf_token)) return back('/?gerr=1#compte');
+        const u = await verifyGoogle(f.credential);
+        const t = crypto.randomBytes(16).toString('hex');
+        await redis('SET', 'gt:' + t, JSON.stringify(u), 'EX', 300);
+        return back('/#gt=' + t);
+      } catch { return back('/?gerr=1#compte'); }
+    }
+
     const s = await session(req); const H = s.headers;
 
     if (req.method === 'GET' && path === '/api/me') {
@@ -327,43 +384,23 @@ module.exports = async (req, res) => {
       return send(res, 200, { email: e, credited, balance }, H);
     }
 
-    // Connexion avec Google : le jeton est vérifié auprès de Google (audience = ton Client ID)
+    // Connexion avec Google (mode fenêtre ou ticket après redirection)
     if (req.method === 'POST' && path === '/api/google-login') {
       if (await rateLimit(req, 12)) return send(res, 429, { error: 'Trop de demandes, réessaie dans une minute.' }, H);
       const { credential } = await readJSON(req);
-      if (typeof credential !== 'string' || credential.length < 100 || credential.length > 4096) return send(res, 400, { error: 'Jeton Google invalide.' }, H);
-      let info;
-      try {
-        const r = await fetch('https://oauth2.googleapis.com/tokeninfo?id_token=' + encodeURIComponent(credential), { signal: AbortSignal.timeout(10000) });
-        info = await r.json(); if (!r.ok) throw new Error('refusé');
-      } catch { return send(res, 401, { error: 'Connexion Google refusée. Réessaie.' }, H); }
-      const issOk = info.iss === 'accounts.google.com' || info.iss === 'https://accounts.google.com';
-      if (info.aud !== GOOGLE_CLIENT_ID || !issOk || String(info.email_verified) !== 'true' || !info.sub || Number(info.exp) * 1000 < Date.now())
-        return send(res, 401, { error: 'Connexion Google refusée.' }, H);
-      const email = String(info.email || '').toLowerCase();
-      if (!EMAIL_RE.test(email)) return send(res, 400, { error: 'Adresse Google invalide.' }, H);
-
-      // Compte cible : déjà connu par Google, sinon par e-mail de paiement, sinon la session actuelle
-      const target = (await redis('GET', 'g:' + info.sub)) || (await redis('GET', 'e:' + email)) || s.sid;
-      if (target !== s.sid) {                                       // on rapatrie le solde et les commandes de la session anonyme
-        const bal = Number(await redis('GET', 'w:' + s.sid)) || 0;
-        if (bal > 0) {
-          const left = await redis('DECRBY', 'w:' + s.sid, bal);
-          if (left >= 0) await redis('INCRBY', 'w:' + target, bal); else await redis('INCRBY', 'w:' + s.sid, bal);
-        }
-        const oh = (await redis('HGETALL', 'o:' + s.sid)) || [];
-        for (let i = 0; i < oh.length; i += 2) await redis('HSET', 'o:' + target, oh[i], oh[i + 1]);
-        if (oh.length) await redis('DEL', 'o:' + s.sid);
-      }
-      await redis('SET', 'g:' + info.sub, target);
-      await redis('SET', 'c:' + target.slice(0, 8).toUpperCase(), target, 'NX');
-      const pic = String(info.picture || '');
-      let since = Date.now(); try { since = JSON.parse(await redis('GET', 'gp:' + target)).since || since; } catch {}
-      const google = { since, email, name: String(info.name || '').slice(0, 80), picture: /^https:\/\//.test(pic) ? pic.slice(0, 300) : '' };
-      await redis('SET', 'gp:' + target, JSON.stringify(google));
-      const credited = await attachEmail(target, email);            // l'e-mail Google devient l'e-mail de paiement
-      const headers = { ...H }; if (target !== s.sid) headers['Set-Cookie'] = sidCookie(target);
-      return send(res, 200, { ok: true, google, credited: Math.max(0, credited) }, headers);
+      let u; try { u = await verifyGoogle(credential); } catch (e) { return send(res, 401, { error: e.message }, H); }
+      const r = await finishGoogle(u, s); const headers = { ...H }; if (r.cookie) headers['Set-Cookie'] = r.cookie;
+      return send(res, 200, { ok: true, google: r.google, credited: r.credited }, headers);
+    }
+    if (req.method === 'POST' && path === '/api/google-claim') {
+      if (await rateLimit(req, 20)) return send(res, 429, { error: 'Trop de demandes, réessaie dans une minute.' }, H);
+      const { ticket } = await readJSON(req);
+      if (!/^[a-f0-9]{32}$/.test(String(ticket || ''))) return send(res, 400, { error: 'Ticket invalide.' }, H);
+      const raw = await redis('GET', 'gt:' + ticket);
+      if (!raw) return send(res, 410, { error: 'Connexion expirée, réessaie.' }, H);
+      await redis('DEL', 'gt:' + ticket);
+      const r = await finishGoogle(JSON.parse(raw), s); const headers = { ...H }; if (r.cookie) headers['Set-Cookie'] = r.cookie;
+      return send(res, 200, { ok: true, google: r.google, credited: r.credited }, headers);
     }
 
     if (req.method === 'POST' && path === '/api/order') {
