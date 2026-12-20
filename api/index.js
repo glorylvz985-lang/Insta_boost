@@ -13,10 +13,14 @@ const PAY_URL = process.env.PAY_URL || 'https://huntergaming.mychariow.com/prd_n
 const MIN_DEPOSIT = 3000;          // dépôt minimum en FC
 const MAX_AUTO_CREDIT = 200000;    // au-dessus, le paiement est mis de côté pour vérification
 const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID || '854083223280-qtvin7nr2im93s78fuapn4tc5hanp2gb.apps.googleusercontent.com';
+// ===== À REMPLIR SI LES VARIABLES VERCEL NE MARCHENT PAS : colle ici l'URL et le jeton REST d'Upstash, entre les guillemets =====
+const MANUAL_REDIS_URL = '';
+const MANUAL_REDIS_TOKEN = '';
+// =====================================================================================================================
 // Vercel peut ajouter un préfixe aux variables (ex. STORAGE_KV_REST_API_URL) : on les retrouve quel que soit le nom
 const envFind = re => { const k = Object.keys(process.env).find(n => re.test(n) && process.env[n]); return k ? process.env[k] : undefined; };
-const R_URL = process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL || envFind(/(REDIS_REST_URL|REST_API_URL)$/);
-const R_TOKEN = process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN || envFind(/(REDIS_REST_TOKEN|REST_API_TOKEN)$/);
+const R_URL = MANUAL_REDIS_URL || process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL || envFind(/(REDIS_REST_URL|REST_API_URL)$/);
+const R_TOKEN = MANUAL_REDIS_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN || envFind(/(REDIS_REST_TOKEN|REST_API_TOKEN)$/);
 
 const STORAGE = !!(R_URL && R_TOKEN);
 async function redis(...cmd) {
