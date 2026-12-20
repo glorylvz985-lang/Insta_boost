@@ -100,3 +100,9 @@ tbody tr.rin{animation:up .35s both}
 @media (prefers-reduced-motion:reduce){.js .reveal{opacity:1;transform:none;transition:none}.js .hero-copy>*,.hp-list li,.plat,tbody tr.rin{animation:none}html{scroll-behavior:auto}}
 
 [hidden]{display:none!important}
+
+/* catalogue : bandeau par réseau */
+.plt td{background:var(--soft);font-weight:800;font-size:15px;color:var(--brand2);padding:14px 16px;border-top:2px solid var(--line)}
+.plt .ico.sm{background:#fff;margin-right:10px;vertical-align:middle;width:34px;height:34px}
+.plt span{vertical-align:middle}
+.grp td{padding-left:28px}

@@ -5,9 +5,15 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;'
 const NAMES = { instagram: 'Instagram', tiktok: 'TikTok', facebook: 'Facebook', youtube: 'YouTube', telegram: 'Telegram', twitter: 'X / Twitter', whatsapp: 'WhatsApp', spotify: 'Spotify', snapchat: 'Snapchat', linkedin: 'LinkedIn', twitch: 'Twitch', threads: 'Threads', pinterest: 'Pinterest', soundcloud: 'SoundCloud', other: 'Autres' };
 const ORDER = Object.keys(NAMES);
 const KINDS = ['Abonnés', 'Membres', "J'aime", 'Réactions', 'Vues', 'Écoutes', 'Commentaires', 'Partages', 'Enregistrements', 'Autres'];
-// Logo officiel si le fichier logo-<plateforme>.svg existe, sinon lettre neutre
-const icon = (p, cls = 'ico') => p && NAMES[p]
-  ? `<span class="${cls}"><img src="logo-${p}.svg" alt="" onerror="this.replaceWith(document.createTextNode('${NAMES[p][0]}'))"></span>` : '';
+// Logos officiels (en couleur). Repli : logo-<plateforme>.svg, puis une lettre.
+const LOGO = { instagram: 'E4405F', tiktok: '000000', facebook: '1877F2', youtube: 'FF0000', telegram: '26A5E4', x: '000000', whatsapp: '25D366', spotify: '1DB954', snapchat: 'FFCB00', linkedin: '0A66C2', twitch: '9146FF', threads: '000000', pinterest: 'BD081C', soundcloud: 'FF3300' };
+const SLUG = { twitter: 'x' };
+const icon = (p, cls = 'ico') => {
+  if (!p || !NAMES[p]) return '';
+  const slug = SLUG[p] || p, col = LOGO[slug];
+  const src = col ? `https://cdn.simpleicons.org/${slug}/${col}` : `logo-${p}.svg`;
+  return `<span class="${cls}"><img src="${src}" alt="" loading="lazy" onerror="if(!this.dataset.f){this.dataset.f=1;this.src='logo-${p}.svg'}else{this.replaceWith(document.createTextNode('${NAMES[p][0]}'))}"></span>`;
+};
 
 let services = [], platform = '', kind = '';
 let catPlat = 'all', catKind = 'all', catLimit = 40;
@@ -80,15 +86,20 @@ function renderCatalog(resetLimit) {
   const list = services.filter(s => (catPlat === 'all' || s.platform === catPlat) && (catKind === 'all' || s.kind === catKind) &&
     (!q || (s.name + ' ' + s.category + ' ' + s.kind + ' ' + NAMES[s.platform]).toLowerCase().includes(q)))
     .sort((a, b) => ORDER.indexOf(a.platform) - ORDER.indexOf(b.platform) || KINDS.indexOf(a.kind) - KINDS.indexOf(b.kind) || a.per1000 - b.per1000);
-  let html = '', last = '';
-  list.slice(0, catLimit).forEach(s => {
-    const g = s.platform + '|' + s.kind;
-    if (g !== last) { html += `<tr class="grp"><td colspan="5">${icon(s.platform, 'ico sm')}${NAMES[s.platform]} — ${esc(s.kind)}</td></tr>`; last = g; }
+  // Vue « Tout » : aperçu de 5 services par réseau et par type, pour que chaque réseau ait sa place
+  const preview = catPlat === 'all' && !q, cnt = {};
+  const shown = preview ? list.filter(s => { const g = s.platform + '|' + s.kind; cnt[g] = (cnt[g] || 0) + 1; return cnt[g] <= 5; }) : list;
+  const view = preview ? shown : shown.slice(0, catLimit);
+  let html = '', lastP = '', lastK = '';
+  view.forEach(s => {
+    if (s.platform !== lastP) { html += `<tr class="plt"><td colspan="5">${icon(s.platform, 'ico sm')}<span>${NAMES[s.platform]}</span></td></tr>`; lastP = s.platform; lastK = ''; }
+    if (s.kind !== lastK) { html += `<tr class="grp"><td colspan="5">${esc(s.kind)}</td></tr>`; lastK = s.kind; }
     html += `<tr><td>${s.id}</td><td>${esc(s.name)}</td><td class="num">${fc(s.per1000)}</td><td class="num">${s.min.toLocaleString('fr-FR')}</td><td class="num">${s.max.toLocaleString('fr-FR')}</td></tr>`;
   });
+  if (preview && html) html += `<tr><td colspan="5" class="empty">Aperçu : 5 services par type. Choisis un réseau ci-dessus pour tout voir.</td></tr>`;
   $('catalogBody').innerHTML = html || '<tr><td colspan="5" class="empty">Aucun service trouvé.</td></tr>';
-  $('moreBtn').hidden = list.length <= catLimit;
-  $('moreBtn').textContent = `Afficher plus (${Math.max(0, list.length - catLimit)} restants)`;
+  $('moreBtn').hidden = preview || shown.length <= catLimit;
+  $('moreBtn').textContent = `Afficher plus (${Math.max(0, shown.length - catLimit)} restants)`;
 }
 
 /* ---------- Portefeuille et commandes ---------- */
