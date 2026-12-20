@@ -26,23 +26,17 @@
 </defs></svg>
 
 <main id="top">
-  <section class="hero">
-    <div class="hero-copy">
-      <span class="eyebrow">SERVICES POUR RÉSEAUX SOCIAUX</span>
-      <h1>Fais grandir ta présence en ligne, <span>payée en francs congolais.</span></h1>
-      <p>Choisis un service, colle ton lien, indique la quantité : le prix s’affiche en FC avant de valider. Pas d’abonnement, tu utilises ton solde quand tu veux.</p>
-      <div class="cta-row"><a class="cta-btn" href="#services">Voir les services <svg class="i"><use href="#i-arrow"/></svg></a><a class="ghost-btn light" href="#paiement">Recharger</a></div>
-      <ul class="trust-list"><li>Prix affichés en FC</li><li>Aucun mot de passe demandé</li><li>Suivi de commande</li></ul>
+  <!-- ACCUEIL : uniquement la commande -->
+  <section class="tab" id="services" data-tab="home">
+    <div class="brandbar">
+      <span class="brand-mark">IB</span>
+      <div><h1>INSTA <b>BOOST</b></h1><small>Services réseaux sociaux · payés en FC</small></div>
     </div>
-    <div class="hero-panel">
-      <div class="hp-head"><b>Tarifs en direct</b><span>pour 1 000 · en FC</span></div>
-      <ul class="hp-list" id="heroPrices"><li class="muted">Chargement des tarifs…</li></ul>
-      <a class="ghost-btn full" href="#services">Voir tout le catalogue</a>
+    <div class="balance-card">
+      <div><small>Mon solde</small><b id="homeBal">0 FC</b></div>
+      <a class="cta-btn" href="#paiement"><svg class="i"><use href="#i-plus"/></svg>Recharger</a>
     </div>
-  </section>
-
-  <section class="section" id="services">
-    <div class="section-heading"><div><span class="eyebrow">CATALOGUE</span><h2>Choisis ton service</h2></div>
+    <div class="section-heading"><div><span class="eyebrow">COMMANDER</span><h2>Choisis ton service</h2></div>
       <label class="searchbox"><svg class="i"><use href="#i-search"/></svg><input id="search" type="search" placeholder="Rechercher un service…" aria-label="Rechercher un service"></label></div>
     <div class="chips scroll" id="catChips"></div>
     <div class="chips scroll kinds" id="kindChips"></div>
@@ -51,90 +45,88 @@
     <p class="fineprint">Les délais et la qualité varient selon le service. Les résultats ne sont pas garantis et dépendent des règles de chaque plateforme.</p>
   </section>
 
-  <section class="section" id="orders">
+  <!-- COMMANDES -->
+  <section class="tab section" id="orders" data-tab="orders" hidden>
     <div class="section-heading"><div><span class="eyebrow">SUIVI</span><h2>Mes commandes</h2></div><button class="ghost-btn small" id="refreshBtn">Actualiser</button></div>
     <div class="card table-wrap">
       <table><thead><tr><th>N°</th><th>Service</th><th>Quantité</th><th>Prix</th><th>Statut</th></tr></thead>
-      <tbody id="ordersBody"><tr><td colspan="5" class="empty">Aucune commande pour le moment.</td></tr></tbody></table>
+      <tbody id="ordersBody"><tr><td colspan="5" class="empty">Aucune commande pour le moment. <a class="lnk" href="#services">Commander</a></td></tr></tbody></table>
     </div>
   </section>
 
-  <section class="section" id="compte">
-    <div class="section-heading"><div><span class="eyebrow">MON COMPTE</span><h2>Profil et paiement</h2></div></div>
-    <div class="account-grid">
-      <div class="card profile" id="profil">
-        <div id="gOff" class="p-off">
-          <h3>Connecte-toi pour accéder à ton profil</h3>
-          <p class="muted">Retrouve ton solde, tes commandes et ton historique de paiements sur tous tes appareils.</p>
-          <div id="gBtn"></div>
-        </div>
-        <div id="gUser" hidden>
-          <div class="p-head">
-            <img id="gPic" alt="" referrerpolicy="no-referrer" hidden>
-            <div class="p-id"><b id="gName"></b><small id="gMail"></small><span class="since" id="gSince"></span></div>
-            <button type="button" class="ghost-btn small" id="gOut">Déconnexion</button>
-          </div>
-          <div class="p-stats">
-            <div><small>Solde</small><b id="pBalance">0 FC</b></div>
-            <div><small>Commandes</small><b id="pOrders">0</b></div>
-            <div><small>Total dépensé</small><b id="pSpent">0 FC</b></div>
-            <div><small>En cours</small><b id="pActive">0</b></div>
-          </div>
-          <p class="muted" style="margin-top:14px">Identifiant client : <b class="code" id="pCode">—</b></p>
-          <div class="p-links"><a class="ghost-btn small" href="#services">Nouvelle commande</a><a class="ghost-btn small" href="#orders">Mes commandes</a></div>
-        </div>
-        <p class="form-msg" id="gMsg" role="status"></p>
-      </div>
-
-      <div class="card pay" id="paiement">
-        <span class="eyebrow">PAIEMENT</span>
-        <h3>Recharger mon solde</h3>
-        <p class="muted">Minimum <b><span id="minDep">3 000</span> FC</b>. Ton solde est crédité automatiquement après le paiement.</p>
-        <ol class="pay-steps">
-          <li id="stepEmail">Enregistre l’e-mail que tu utiliseras pour payer.</li>
-          <li>Appuie sur « Payer » et termine le paiement avec <u>le même e-mail</u>.</li>
-          <li>Ton solde est crédité automatiquement, en général en moins d’une minute.</li>
-        </ol>
-        <form class="email-form" id="emailForm" novalidate>
-          <input id="email" type="email" inputmode="email" autocomplete="email" placeholder="ton@email.com" aria-label="Ton e-mail de paiement" required>
-          <button class="ghost-btn small" type="submit">Enregistrer</button>
-        </form>
-        <p class="form-msg" id="emailMsg" role="status"></p>
-        <a class="cta-btn full" id="payBtn" href="#" target="_blank" rel="noopener">Payer · min. 3 000 FC</a>
-        <h4 class="dep-title">Historique des dépôts</h4>
-        <div class="table-wrap dep-wrap"><table><thead><tr><th>Date</th><th>Montant</th><th>Source</th></tr></thead>
-          <tbody id="depBody"><tr><td colspan="3" class="empty">Aucun dépôt pour le moment.</td></tr></tbody></table></div>
-      </div>
+  <!-- SOLDE / PAIEMENT -->
+  <section class="tab section" id="paiement" data-tab="solde" hidden>
+    <div class="section-heading"><div><span class="eyebrow">PORTEFEUILLE</span><h2>Mon solde</h2></div></div>
+    <div class="balance-card big"><div><small>Solde disponible</small><b id="bigBal">0 FC</b></div></div>
+    <div class="card pay">
+      <span class="eyebrow">PAIEMENT</span>
+      <h3>Recharger mon solde</h3>
+      <p class="muted">Minimum <b><span id="minDep">3 000</span> FC</b>. Ton solde est crédité automatiquement après le paiement.</p>
+      <ol class="pay-steps">
+        <li id="stepEmail">Enregistre l’e-mail que tu utiliseras pour payer.</li>
+        <li>Appuie sur « Payer » et termine le paiement avec <u>le même e-mail</u>.</li>
+        <li>Ton solde est crédité automatiquement, en général en moins d’une minute.</li>
+      </ol>
+      <form class="email-form" id="emailForm" novalidate>
+        <input id="email" type="email" inputmode="email" autocomplete="email" placeholder="ton@email.com" aria-label="Ton e-mail de paiement" required>
+        <button class="ghost-btn small" type="submit">Enregistrer</button>
+      </form>
+      <p class="form-msg" id="emailMsg" role="status"></p>
+      <a class="cta-btn full" id="payBtn" href="#" target="_blank" rel="noopener">Payer · min. 3 000 FC</a>
+      <h4 class="dep-title">Historique des dépôts</h4>
+      <div class="table-wrap dep-wrap"><table><thead><tr><th>Date</th><th>Montant</th><th>Source</th></tr></thead>
+        <tbody id="depBody"><tr><td colspan="3" class="empty">Aucun dépôt pour le moment.</td></tr></tbody></table></div>
     </div>
   </section>
 
-  <section class="section" id="how">
-    <span class="eyebrow">SIMPLE ET TRANSPARENT</span><h2>Comment ça marche ?</h2>
-    <div class="steps">
+  <!-- PROFIL (+ aide) -->
+  <section class="tab section" id="compte" data-tab="profil" hidden>
+    <div class="section-heading"><div><span class="eyebrow">MON COMPTE</span><h2>Profil</h2></div></div>
+    <div class="card profile" id="profil">
+      <div id="gOff" class="p-off">
+        <h3>Connecte-toi pour accéder à ton profil</h3>
+        <p class="muted">Retrouve ton solde, tes commandes et ton historique de paiements sur tous tes appareils.</p>
+        <div id="gBtn"></div>
+      </div>
+      <div id="gUser" hidden>
+        <div class="p-head">
+          <img id="gPic" alt="" referrerpolicy="no-referrer" hidden>
+          <div class="p-id"><b id="gName"></b><small id="gMail"></small><span class="since" id="gSince"></span></div>
+        </div>
+        <div class="p-stats">
+          <div><small>Solde</small><b id="pBalance">0 FC</b></div>
+          <div><small>Commandes</small><b id="pOrders">0</b></div>
+          <div><small>Total dépensé</small><b id="pSpent">0 FC</b></div>
+          <div><small>En cours</small><b id="pActive">0</b></div>
+        </div>
+        <p class="muted" style="margin-top:14px">Identifiant client : <b class="code" id="pCode">—</b></p>
+        <div class="p-links"><a class="ghost-btn small" href="#services">Nouvelle commande</a><a class="ghost-btn small" href="#orders">Mes commandes</a><button type="button" class="ghost-btn small danger" id="gOut">Déconnexion</button></div>
+      </div>
+      <p class="form-msg" id="gMsg" role="status"></p>
+    </div>
+
+    <div class="section-heading sub"><div><span class="eyebrow">SIMPLE ET TRANSPARENT</span><h2>Comment ça marche ?</h2></div></div>
+    <div class="steps" id="how">
       <div><b>01</b><h3>Ajoute du solde</h3><p>Recharge ton portefeuille en francs congolais (minimum 3 000 FC). Ton solde est crédité automatiquement après le paiement.</p></div>
       <div><b>02</b><h3>Choisis ton service</h3><p>Sélectionne la plateforme, appuie sur « Acheter », colle ton lien et indique la quantité. Le prix s’affiche avant validation.</p></div>
-      <div><b>03</b><h3>Suis ta commande</h3><p>La commande démarre automatiquement et son statut est visible dans « Mes commandes ».</p></div>
+      <div><b>03</b><h3>Suis ta commande</h3><p>La commande démarre automatiquement et son statut est visible dans « Commandes ».</p></div>
     </div>
-  </section>
 
-  <section class="section" id="faq">
-    <span class="eyebrow">QUESTIONS FRÉQUENTES</span><h2>FAQ</h2>
+    <div class="section-heading sub" id="faq"><div><span class="eyebrow">QUESTIONS FRÉQUENTES</span><h2>FAQ</h2></div></div>
     <div class="faq">
       <details><summary>À quoi sert la connexion avec Google ?</summary><p>Elle te permet de retrouver ton solde, tes commandes et ton historique de dépôts sur tous tes appareils. Nous ne recevons jamais ton mot de passe Google, seulement ton nom, ton e-mail et ta photo.</p></details>
       <details><summary>Faut-il donner mon mot de passe ?</summary><p>Non, jamais. Seul le lien public de ton profil ou de ta publication est nécessaire. Le compte doit être public.</p></details>
       <details><summary>Combien de temps prend une commande ?</summary><p>Le démarrage est généralement rapide, mais le délai dépend du service choisi et de la quantité demandée.</p></details>
       <details><summary>Que se passe-t-il si une commande échoue ?</summary><p>Si le fournisseur refuse la commande, ton solde est automatiquement remboursé.</p></details>
       <details><summary>Les résultats sont-ils garantis ?</summary><p>Non. Les services dépendent de plateformes tierces et peuvent varier. Certains services proposent un rechargement en cas de baisse.</p></details>
-      <details><summary>Comment recharger mon solde ?</summary><p>Dans « Paiement », appuie sur « Payer » (minimum 3 000 FC) et utilise l’e-mail indiqué. Ton solde est crédité automatiquement, en général en moins d’une minute.</p></details>
+      <details><summary>Comment recharger mon solde ?</summary><p>Dans l’onglet « Solde », appuie sur « Payer » (minimum 3 000 FC) et utilise l’e-mail indiqué. Ton solde est crédité automatiquement, en général en moins d’une minute.</p></details>
     </div>
+    <footer class="in-page">
+      <p>© <span id="year"></span> INSTA BOOST — une initiative de Lunia TsL Groupe. Tous droits réservés.</p>
+      <small>Service indépendant, non affilié à Instagram, TikTok, Facebook, YouTube ou aux autres plateformes citées.</small>
+    </footer>
   </section>
 </main>
-
-<footer>
-  <a class="brand footer-brand" href="#top"><span class="brand-mark">IB</span><span class="bname">INSTA <b>BOOST</b></span></a>
-  <p>© <span id="year"></span> INSTA BOOST — une initiative de Lunia TsL Groupe. Tous droits réservés.</p>
-  <small>Service indépendant, non affilié à Instagram, TikTok, Facebook, YouTube ou aux autres plateformes citées.</small>
-</footer>
 
 <!-- Fenêtre de commande -->
 <div class="sheet" id="sheet" hidden>
@@ -156,11 +148,11 @@
 </div>
 
 <nav class="bottom-nav" aria-label="Navigation">
-  <a href="#top" data-s="top"><svg class="i"><use href="#i-home"/></svg><span>Accueil</span></a>
-  <a href="#orders" data-s="orders"><svg class="i"><use href="#i-box"/></svg><span>Commandes</span><i class="dot" id="bnDot" hidden></i></a>
-  <a class="bn-main" href="#services" data-s="services"><em><svg class="i"><use href="#i-bolt"/></svg></em><span>Commander</span></a>
-  <a class="bn-bal" href="#paiement" data-s="paiement" aria-label="Mon solde"><small>Solde</small><b id="bnBal">0 FC</b></a>
-  <a href="#compte" data-s="compte" aria-label="Mon profil"><span class="bn-av"><svg class="i" id="bnIcon"><use href="#i-user"/></svg><img id="bnImg" alt="" referrerpolicy="no-referrer" hidden></span><span id="bnProfLbl">Profil</span></a>
+  <a href="#top" data-t="home"><svg class="i"><use href="#i-home"/></svg><span>Accueil</span></a>
+  <a href="#orders" data-t="orders"><svg class="i"><use href="#i-box"/></svg><span>Commandes</span><i class="dot" id="bnDot" hidden></i></a>
+  <a class="bn-main" href="#services" data-t="cmd"><em><svg class="i"><use href="#i-bolt"/></svg></em><span>Commander</span></a>
+  <a class="bn-bal" href="#paiement" data-t="solde" aria-label="Mon solde"><small>Solde</small><b id="bnBal">0 FC</b></a>
+  <a href="#compte" data-t="profil" aria-label="Mon profil"><span class="bn-av"><svg class="i" id="bnIcon"><use href="#i-user"/></svg><img id="bnImg" alt="" referrerpolicy="no-referrer" hidden></span><span id="bnProfLbl">Profil</span></a>
 </nav>
 <script src="script.js"></script>
 </body>

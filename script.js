@@ -43,12 +43,6 @@ const svcCard = s => `<article class="svc">
   <div class="svc-price"><small>Pour 1 000</small><b>${fc(s.per1000)}</b></div>
   <button type="button" class="buy" data-id="${s.id}">Acheter <svg class="i"><use href="#i-arrow"/></svg></button>
 </article>`;
-function renderVitrine() {
-  $('heroPrices').innerHTML = platsHave().slice(0, 6).map((p, i) => {
-    const min = Math.min(...services.filter(s => s.platform === p).map(s => s.per1000));
-    return `<li style="--i:${i}">${icon(p)}<span class="nm">${NAMES[p]}</span><span class="pr"><small>à partir de</small>${fc(min)}</span></li>`;
-  }).join('');
-}
 function renderCatalog(resetLimit) {
   if (resetLimit) catLimit = 24;
   const have = platsHave();
@@ -155,7 +149,7 @@ function renderMe(m, quiet) {
   const prev = me.balance; me = { ...me, ...m };
   if (!quiet && m.balance > prev && prev !== undefined && me._seen) toast(`Paiement reçu : +${fc(m.balance - prev)}`);
   me._seen = true;
-  $('bnBal').textContent = fc(m.balance); $('shBal').textContent = fc(m.balance);
+  $('bnBal').textContent = fc(m.balance); $('homeBal').textContent = fc(m.balance); $('bigBal').textContent = fc(m.balance); $('shBal').textContent = fc(m.balance);
   $('minDep').textContent = new Intl.NumberFormat('fr-FR').format(m.minDeposit || 3000).replace(/[\u202f\u00a0]/g, ' ');
   $('payBtn').textContent = `Payer · min. ${fc(m.minDeposit || 3000)}`;
   $('payBtn').href = m.payUrl || '#';
@@ -164,10 +158,11 @@ function renderMe(m, quiet) {
   if (m.email && document.activeElement !== $('email')) $('email').value = m.email;
   if (m.email && !$('emailMsg').textContent) { $('emailMsg').className = 'form-msg ok'; $('emailMsg').textContent = 'E-mail enregistré. Paie avec cette adresse.'; }
   if (m.ordersEnabled === false) { $('orderBtn').disabled = true; $('orderMsg').className = 'form-msg'; $('orderMsg').innerHTML = '<span class="notice">Les commandes ouvrent très bientôt. Tu peux déjà consulter les tarifs.</span>'; }
+  if (m.ordersEnabled === false && !$('emailMsg').textContent) { $('emailMsg').className = 'form-msg err'; $('emailMsg').textContent = 'Le paiement et la connexion s’activent dès que le stockage du site est configuré.'; }
   const cls = s => /Terminée/.test(s) ? 'done' : /Annul|Rembours/.test(s) ? 'bad' : '';
   $('ordersBody').innerHTML = m.orders.length ? m.orders.map(o =>
     `<tr><td>#${esc(o.id)}</td><td><div class="ord"><div class="t">${esc(o.service)}<span class="link">${esc(o.link)}</span></div></div></td><td class="num">${nb(o.quantity)}</td><td class="num">${fc(o.price)}</td><td><span class="badge ${cls(o.statusFr)}">${esc(o.statusFr)}</span></td></tr>`
-  ).join('') : '<tr><td colspan="5" class="empty">Aucune commande pour le moment.</td></tr>';
+  ).join('') : '<tr><td colspan="5" class="empty">Aucune commande pour le moment. <a class="lnk" href="#services">Commander</a></td></tr>';
   $('bnDot').hidden = !(m.stats && m.stats.active > 0);
 }
 const loadMe = quiet => call('/api/me').then(m => renderMe(m, quiet)).catch(() => {});
@@ -234,10 +229,9 @@ async function init() {
   loadMe(true);
   try {
     services = await call('/api/services');
-    renderCatalog(true); renderVitrine();
+    renderCatalog(true);
   } catch (e) {
     $('cards').innerHTML = '<p class="empty">Le catalogue est momentanément indisponible. Réessaie dans un instant.</p>';
-    $('heroPrices').innerHTML = '<li class="muted">Tarifs momentanément indisponibles.</li>';
   }
 }
 $('search').addEventListener('input', () => renderCatalog(true));
@@ -258,15 +252,20 @@ $('year').textContent = new Date().getFullYear();
   const io = new IntersectionObserver(es => es.forEach(en => { if (en.isIntersecting) { en.target.classList.add('in'); io.unobserve(en.target); } }), { threshold: 0.06, rootMargin: '0px 0px -6% 0px' });
   els.forEach(el => io.observe(el));
   setTimeout(() => els.forEach(el => el.classList.add('in')), 3000);   // filet de sécurité
-  // met en avant l'onglet de la barre du bas selon la section visible
-  const links = [...document.querySelectorAll('.bottom-nav a[data-s]')];
-  const ids = ['top', 'services', 'orders', 'compte', 'paiement', 'how'];
-  const onScroll = () => {
-    const y = innerHeight * 0.4; let cur = 'top';
-    ids.forEach(id => { const el = $(id); if (!el) return; const t = el.getBoundingClientRect().top;
-      if (t <= y && (id !== 'paiement' || t > $('compte').getBoundingClientRect().top + 40)) cur = id; });
-    links.forEach(a => a.classList.toggle('on', a.dataset.s === cur));
-  };
-  addEventListener('scroll', onScroll, { passive: true }); onScroll();
 })();
+/* ---------- Onglets ---------- */
+const TAB_OF = { top: 'home', services: 'home', orders: 'orders', paiement: 'solde', compte: 'profil', how: 'profil', faq: 'profil' };
+function showTab(t, focusCatalog) {
+  document.querySelectorAll('.tab').forEach(x => { x.hidden = x.dataset.tab !== t; });
+  document.querySelectorAll('.bottom-nav a').forEach(a => a.classList.toggle('on', a.dataset.t === t));
+  if (focusCatalog) $('catChips').scrollIntoView({ behavior: 'smooth', block: 'start' }); else window.scrollTo(0, 0);
+  if (t === 'orders' && me.ordersEnabled !== false) post('/api/refresh').then(() => loadMe(true)).catch(() => {});
+  if (t === 'profil') document.querySelectorAll('.tab[data-tab=profil] .reveal').forEach(x => x.classList.add('in'));
+}
+document.addEventListener('click', e => {
+  const a = e.target.closest('a[href^="#"]'); if (!a) return;
+  const id = a.getAttribute('href').slice(1); if (!TAB_OF[id]) return;
+  e.preventDefault(); showTab(TAB_OF[id], a.dataset.t === 'cmd');
+});
+showTab(TAB_OF[location.hash.slice(1)] || 'home');
 init(); initGoogle();
