@@ -109,6 +109,7 @@ function renderMe(m, quiet) {
   me._seen = true;
   $('balance').textContent = $('chipBalance').textContent = fc(m.balance);
   $('clientCode').textContent = m.code;
+  renderGoogle(m.google);
   $('minDep').textContent = new Intl.NumberFormat('fr-FR').format(m.minDeposit || 3000).replace(/[\u202f\u00a0]/g, ' ');
   $('payBtn').textContent = `Payer · min. ${fc(m.minDeposit || 3000)}`;
   $('payBtn').href = m.payUrl || '#';
@@ -140,6 +141,38 @@ $('payBtn').addEventListener('click', e => {
   startPolling();
 });
 document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() < pollUntil) loadMe(); });
+
+/* ---------- Connexion Google ---------- */
+const GOOGLE_CLIENT_ID = '854083223280-qtvin7nr2im93s78fuapn4tc5hanp2gb.apps.googleusercontent.com';
+let gReady = false;
+function renderGoogle(g) {
+  $('gUser').hidden = !g; $('gBtn').hidden = !!g; $('gHint').hidden = !!g;
+  if (!g) return;
+  $('gName').textContent = g.name || g.email; $('gMail').textContent = g.email;
+  $('gPic').hidden = !g.picture; if (g.picture) $('gPic').src = g.picture;
+}
+function initGoogle() {
+  if (gReady) return;
+  if (!window.google || !google.accounts) return setTimeout(initGoogle, 300);
+  gReady = true;
+  google.accounts.id.initialize({ client_id: GOOGLE_CLIENT_ID, callback: onGoogle });
+  google.accounts.id.renderButton($('gBtn'), { theme: 'outline', size: 'large', shape: 'pill', text: 'continue_with', locale: 'fr', width: 260 });
+}
+async function onGoogle(resp) {
+  const msg = $('gMsg'); msg.className = 'form-msg'; msg.textContent = 'Connexion…';
+  try {
+    const r = await post('/api/google-login', { credential: resp.credential });
+    msg.className = 'form-msg ok';
+    msg.textContent = r.credited > 0 ? `Connecté. ${fc(r.credited)} déjà reçus ont été ajoutés à ton solde.` : 'Connecté avec Google.';
+    $('emailMsg').textContent = ''; await loadMe(true);
+  } catch (err) { msg.className = 'form-msg err'; msg.textContent = err.message; }
+}
+$('gOut').addEventListener('click', async () => {
+  try { await post('/api/logout'); } catch {}
+  if (window.google && google.accounts) google.accounts.id.disableAutoSelect();
+  me = { balance: 0, email: '', payUrl: '#', minDeposit: 3000 }; $('gMsg').textContent = ''; $('email').value = '';
+  await loadMe(true);
+});
 
 /* ---------- Initialisation ---------- */
 async function init() {
@@ -206,4 +239,4 @@ $('year').textContent = new Date().getFullYear();
   const onScroll = () => bar.classList.toggle('scrolled', window.scrollY > 8);
   addEventListener('scroll', onScroll, { passive: true }); onScroll();
 })();
-init();
+init(); initGoogle();

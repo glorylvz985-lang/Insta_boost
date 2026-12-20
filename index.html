@@ -9,6 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <script>document.documentElement.classList.add("js")</script>
   <link rel="stylesheet" href="style.css">
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
 <body>
   <header class="topbar">
@@ -65,6 +66,16 @@
           <span class="eyebrow">MON PORTEFEUILLE</span>
           <strong class="balance" id="balance">0 FC</strong>
           <p class="muted">Identifiant client : <b class="code" id="clientCode">—</b></p>
+          <div class="gbox">
+            <div id="gBtn"></div>
+            <div class="guser" id="gUser" hidden>
+              <img id="gPic" alt="" referrerpolicy="no-referrer" hidden>
+              <div class="gtxt"><b id="gName"></b><small id="gMail"></small></div>
+              <button type="button" class="ghost-btn small" id="gOut">Déconnexion</button>
+            </div>
+            <p class="fineprint" id="gHint">Connecte-toi avec Google pour retrouver ton solde et tes commandes sur tous tes appareils.</p>
+            <p class="form-msg" id="gMsg" role="status"></p>
+          </div>
           <div class="note">
             <b>Recharger · minimum <span id="minDep">3 000</span> FC</b>
             <ol class="pay-steps">
