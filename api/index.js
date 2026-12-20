@@ -192,12 +192,15 @@ async function processPayment(evt, rawText) {
   const customer = evt.customer || p.customer || sale.customer || {};
   const email = String(customer.email || sale.email || evt.email || '').trim().toLowerCase();
   const saleId = String(sale.id || evt.sale_id || '');
-  const { amount, currency } = findAmount(evt, sale);
+  const found = findAmount(evt, sale);
+  const currency = found.currency;
+  const isUsd = /^(USD|US\$|\$)$/i.test(currency);
+  const amount = isUsd ? Math.round(found.amount * RATE) : found.amount;   // Chariow encaisse en dollars : converti en FC au taux RATE_TO_FC
   const entry = { t: Date.now(), event, email, saleId, amount, currency, status: '', raw: rawText.slice(0, 1500) };
   if (event && !/successful[._-]?sale|sale[._-]?(successful|completed|paid)/i.test(event)) entry.status = 'ignoré (autre événement)';
   else if (!EMAIL_RE.test(email)) entry.status = 'e-mail absent';
   else if (!(amount > 0)) entry.status = 'montant illisible : à vérifier';
-  else if (currency && !/^(CDF|FC)$/i.test(currency)) entry.status = 'devise ' + currency + ' : à vérifier';
+  else if (currency && !/^(CDF|FC|USD)$/i.test(currency)) entry.status = 'devise ' + currency + ' : à vérifier';
   else if (amount > MAX_AUTO_CREDIT) entry.status = 'montant suspect : à vérifier';
   else {
     const first = saleId ? await redis('SET', 'sale:' + saleId, '1', 'NX') : 'OK';
