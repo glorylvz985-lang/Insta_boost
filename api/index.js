@@ -110,6 +110,20 @@ async function listOrders(sid) {
 
 const EMAIL_RE = /^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,}$/;
 
+// Historique des dépôts d'un client (50 derniers) et résumé de ses commandes
+async function logDeposit(sid, amount, src) {
+  try { await redis('LPUSH', 'dp:' + sid, JSON.stringify({ t: Date.now(), amount: Number(amount), src })); await redis('LTRIM', 'dp:' + sid, 0, 49); } catch {}
+}
+async function ordersInfo(sid) {
+  const h = (await redis('HGETALL', 'o:' + sid)) || [];
+  const all = [];
+  for (let i = 0; i < h.length; i += 2) { try { all.push(JSON.parse(h[i + 1])); } catch {} }
+  all.sort((a, b) => b.at - a.at);
+  const lost = /^(Canceled|Cancelled|Refunded)$/;
+  const stats = { count: all.length, spent: all.filter(o => !lost.test(o.status)).reduce((a, o) => a + (Number(o.price) || 0), 0), active: all.filter(o => !FINAL.includes(o.status)).length };
+  return { orders: all.slice(0, 30).map(o => ({ ...o, statusFr: STATUS_FR[o.status] || o.status })), stats };
+}
+
 // Lie une adresse e-mail à un compte et crédite les paiements reçus avant la liaison. Renvoie -1 si l'e-mail appartient à un autre compte.
 async function attachEmail(sid, e) {
   const owner = await redis('GET', 'e:' + e);
@@ -122,7 +136,7 @@ async function attachEmail(sid, e) {
   for (let i = 0; i < h.length; i += 2) {
     if ((await redis('HDEL', 'pend:' + e, h[i])) === 1) credited += Number(h[i + 1]) || 0;
   }
-  if (credited > 0) await redis('INCRBY', 'w:' + sid, credited);
+  if (credited > 0) { await redis('INCRBY', 'w:' + sid, credited); await logDeposit(sid, credited, 'Paiement Chariow'); }
   return credited;
 }
 const sidCookie = sid => `ib_sid=${sid}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=31536000`;
@@ -189,7 +203,7 @@ async function processPayment(evt, rawText) {
     else {
       try {
         const sid = await redis('GET', 'e:' + email);
-        if (sid) { await redis('INCRBY', 'w:' + sid, amount); entry.status = 'crédité'; }
+        if (sid) { await redis('INCRBY', 'w:' + sid, amount); await logDeposit(sid, amount, 'Paiement Chariow'); entry.status = 'crédité'; }
         else { await redis('HSET', 'pend:' + email, saleId || ('d' + Date.now()), String(amount)); entry.status = 'en attente : e-mail pas encore lié'; }
       } catch (e) { if (saleId) await redis('DEL', 'sale:' + saleId).catch(() => {}); throw e; }
     }
@@ -232,7 +246,8 @@ module.exports = async (req, res) => {
       const sid = await redis('GET', 'c:' + String(code).toUpperCase());
       const amt = Math.floor(Number(amount));
       if (!sid || !amt) return send(res, 400, { error: 'Code client ou montant invalide' });
-      return send(res, 200, { balance: await redis('INCRBY', 'w:' + sid, amt) });
+      const nb = await redis('INCRBY', 'w:' + sid, amt); await logDeposit(sid, amt, 'Crédit manuel');
+      return send(res, 200, { balance: nb });
     }
 
     // Notification de paiement Chariow (Pulse) : signature vérifiée, puis crédit automatique
@@ -285,7 +300,9 @@ module.exports = async (req, res) => {
       const balance = Number(await redis('GET', 'w:' + s.sid)) || 0;
       const email = (await redis('GET', 'we:' + s.sid)) || '';
       let google = null; try { const gp = await redis('GET', 'gp:' + s.sid); google = gp ? JSON.parse(gp) : null; } catch {}
-      return send(res, 200, { code: s.code, balance, orders: await listOrders(s.sid), ordersEnabled: true, email, google, ...pay }, H);
+      const info = await ordersInfo(s.sid);
+      let deposits = []; try { deposits = ((await redis('LRANGE', 'dp:' + s.sid, 0, 19)) || []).map(x => JSON.parse(x)); } catch {}
+      return send(res, 200, { code: s.code, balance, orders: info.orders, stats: info.stats, deposits, ordersEnabled: true, email, google, ...pay }, H);
     }
     if (!STORAGE) return send(res, 503, { error: 'Les commandes ne sont pas encore activées sur ce site.' }, H);
 
@@ -305,6 +322,7 @@ module.exports = async (req, res) => {
       for (let i = 0; i < h.length; i += 2) {
         if ((await redis('HDEL', 'pend:' + e, h[i])) === 1) credited += Number(h[i + 1]) || 0;
       }
+      if (credited > 0) await logDeposit(s.sid, credited, 'Paiement Chariow');
       const balance = credited > 0 ? await redis('INCRBY', 'w:' + s.sid, credited) : Number(await redis('GET', 'w:' + s.sid)) || 0;
       return send(res, 200, { email: e, credited, balance }, H);
     }
@@ -340,7 +358,8 @@ module.exports = async (req, res) => {
       await redis('SET', 'g:' + info.sub, target);
       await redis('SET', 'c:' + target.slice(0, 8).toUpperCase(), target, 'NX');
       const pic = String(info.picture || '');
-      const google = { email, name: String(info.name || '').slice(0, 80), picture: /^https:\/\//.test(pic) ? pic.slice(0, 300) : '' };
+      let since = Date.now(); try { since = JSON.parse(await redis('GET', 'gp:' + target)).since || since; } catch {}
+      const google = { since, email, name: String(info.name || '').slice(0, 80), picture: /^https:\/\//.test(pic) ? pic.slice(0, 300) : '' };
       await redis('SET', 'gp:' + target, JSON.stringify(google));
       const credited = await attachEmail(target, email);            // l'e-mail Google devient l'e-mail de paiement
       const headers = { ...H }; if (target !== s.sid) headers['Set-Cookie'] = sidCookie(target);
