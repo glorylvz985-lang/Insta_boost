@@ -334,12 +334,13 @@ module.exports = async (req, res) => {
       return send(res, 200, { rate: RATE, markup: MARKUP, services: list });
     }
     if (req.method === 'POST' && path === '/api/admin/credit') {
-      const { token, code, amount } = await readJSON(req);
+      const { token, code, email, amount } = await readJSON(req);
       if (!(await adminOk(req, token))) return send(res, 403, { error: 'Interdit' });
       if (!STORAGE) return send(res, 503, { error: 'Stockage non configuré' });
-      const sid = await redis('GET', 'c:' + String(code).toUpperCase());
+      const em = String(email || '').trim().toLowerCase(), cd = String(code || '').trim().toUpperCase();
+      const sid = cd ? await redis('GET', 'c:' + cd) : (em ? await redis('GET', 'e:' + em) : null);
       const amt = Math.floor(Number(amount));
-      if (!sid || !amt) return send(res, 400, { error: 'Code client ou montant invalide' });
+      if (!sid || !(amt > 0)) return send(res, 400, { error: 'Client introuvable (e-mail ou code) ou montant invalide' });
       const nb = await redis('INCRBY', 'w:' + sid, amt); await logDeposit(sid, amt, 'Crédit manuel');
       return send(res, 200, { balance: nb });
     }
