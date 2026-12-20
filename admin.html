@@ -69,6 +69,18 @@ td{padding:10px;border-bottom:1px solid var(--line);text-align:right;font-varian
       <th data-k="name">Produit et coût</th><th data-k="price">Prix de vente</th><th data-k="profit">Tu gagnes</th>
     </tr></thead><tbody id="body"></tbody></table></div>
 
+    <div class="card" id="creditCard">
+      <h2>Crédit manuel</h2>
+      <p class="muted" style="margin:0 0 12px">Ajoute du solde à un client (par exemple un paiement non crédité automatiquement). Indique son e-mail <b>ou</b> son code client (onglet Profil).</p>
+      <div class="row">
+        <label>E-mail du client<input id="cEmail" type="email" placeholder="client@gmail.com" style="min-width:230px" autocomplete="off"></label>
+        <label>ou code client<input id="cCode" type="text" placeholder="A1B2C3D4" style="width:120px" autocomplete="off"></label>
+        <label>Montant (FC)<input id="cAmt" type="number" min="1" step="1" placeholder="2311" style="width:110px"></label>
+        <button type="button" id="cBtn">Créditer</button>
+        <span id="cMsg" class="muted"></span>
+      </div>
+    </div>
+
     <div class="card" id="payCard">
       <h2>Paiements Chariow</h2>
       <p class="muted" style="margin:0 0 12px">Les paiements reçus sont crédités automatiquement. Voici les derniers événements.</p>
@@ -126,6 +138,17 @@ $('panForm').addEventListener('submit', async e => {
   const m = Number($('pm').value);
   const ok = await loadPanels({action: 'add', name: $('pn').value, url: $('pu').value, key: $('pk').value, rate: Number($('pr').value), markup: m > 0 ? 1 + m / 100 : 0});
   if (ok) { $('panMsg').textContent = 'Panel ajouté ✓'; $('pn').value = $('pu').value = $('pk').value = $('pm').value = ''; }
+});
+
+/* ----- Crédit manuel ----- */
+$('cBtn').addEventListener('click', async () => {
+  const amount = Number($('cAmt').value), email = $('cEmail').value.trim(), code = $('cCode').value.trim();
+  if (!(amount > 0) || (!email && !code)) { $('cMsg').className = 'err'; $('cMsg').textContent = 'Indique un e-mail ou un code, et un montant.'; return; }
+  if (!confirm('Créditer ' + fc(amount) + ' à ' + (email || code) + ' ?')) return;
+  $('cBtn').disabled = true; $('cMsg').className = 'muted'; $('cMsg').textContent = '…';
+  try { const d = await post('/api/admin/credit', {email, code, amount}); $('cMsg').className = 'gain'; $('cMsg').textContent = 'Crédité ✓ Nouveau solde : ' + fc(d.balance); $('cAmt').value = ''; }
+  catch (err) { $('cMsg').className = 'err'; $('cMsg').textContent = err.message; }
+  $('cBtn').disabled = false;
 });
 
 /* ----- Paiements ----- */
