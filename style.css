@@ -230,3 +230,38 @@ main{padding-top:14px}
 .tb-menu{width:40px;height:40px;border:0;background:transparent}
 .tb-menu[aria-expanded=true] i:nth-child(1){transform:translateY(7.5px) rotate(45deg)}
 @media(max-width:380px){.tb-brand span{font-size:15px}.tb-bal{padding:0 9px;font-size:12.5px}.tb-right{gap:6px}}
+
+/* ---------- En-tête flottant ---------- */
+.topbar{position:sticky;top:calc(env(safe-area-inset-top,0px) + 8px);margin:calc(env(safe-area-inset-top,0px) + 8px) 10px 0;padding-top:0;border:1px solid var(--line);border-radius:22px;box-shadow:0 10px 30px rgba(60,40,140,.14);transition:box-shadow .25s,transform .25s}
+.topbar.scrolled{box-shadow:0 16px 40px rgba(20,18,43,.22)}
+.tb-in{height:58px;padding:0 10px 0 12px}
+.tb-panel{right:0;top:calc(100% + 10px)}
+main{padding-top:16px}
+@media(min-width:760px){.topbar{max-width:1160px;margin-left:auto;margin-right:auto}}
+/* bouton de thème dans le menu */
+.tb-theme{display:flex;align-items:center;gap:12px;width:100%;padding:12px 14px;border:0;border-bottom:1px solid var(--line);border-radius:12px 12px 0 0;margin-bottom:4px;background:transparent;color:var(--ink);font:700 14.5px 'Plus Jakarta Sans',system-ui,sans-serif;cursor:pointer;text-align:left}
+.tb-theme .i{width:20px;height:20px}
+.tb-theme .sw{margin-left:auto;width:40px;height:22px;border-radius:99px;background:#d9d4ee;position:relative;transition:.2s;flex:none}
+.tb-theme .sw::after{content:"";position:absolute;left:3px;top:3px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:.2s}
+.tb-theme[aria-pressed=true] .sw{background:var(--brand)}.tb-theme[aria-pressed=true] .sw::after{left:21px}
+/* ---------- Thème sombre ---------- */
+html[data-theme=dark]{color-scheme:dark;--bg:#0e0c1f;--card:#1a1735;--ink:#f2f0ff;--muted:#a7a3c7;--line:#2d2954;--soft:#27214f;--brand2:#a99bff;--shadow:0 2px 6px rgba(0,0,0,.3),0 14px 34px rgba(0,0,0,.35);--okbg:#0f2f27;--errbg:#3a1520;--warnbg:#38290d}
+[data-theme=dark] .ghost-btn,[data-theme=dark] .searchbox,[data-theme=dark] .chip,[data-theme=dark] .svc,[data-theme=dark] select,[data-theme=dark] input,[data-theme=dark] .sheet-x,[data-theme=dark] .steps>div,[data-theme=dark] details,[data-theme=dark] footer,[data-theme=dark] .tb-panel,[data-theme=dark] .tb-menu{background:var(--card)}
+[data-theme=dark] .svc{background:linear-gradient(180deg,#1d1a3a 0%,#181532 100%)}
+[data-theme=dark] .svc-price,[data-theme=dark] th{background:#211d44}
+[data-theme=dark] .topbar{background:rgba(26,23,53,.94);box-shadow:0 10px 30px rgba(0,0,0,.5)}
+[data-theme=dark] .topbar.scrolled{box-shadow:0 16px 40px rgba(0,0,0,.65)}
+[data-theme=dark] .chip[aria-pressed=true]{background:var(--brand);border-color:var(--brand);color:#fff}
+[data-theme=dark] select,[data-theme=dark] input{border-color:#3a3566;color:var(--ink)}
+[data-theme=dark] .tb-panel a:hover,[data-theme=dark] .tb-panel a:active{background:var(--soft)}
+[data-theme=dark] .toast{background:#fff;color:#14122b}
+[data-theme=dark] .ico.xs{background:#fff;border-radius:7px}[data-theme=dark] .ico.xs img{padding:3px}
+[data-theme=dark] .tb-brand img{box-shadow:0 4px 12px rgba(0,0,0,.5)}
+[data-theme=dark] .tb-theme .sw{background:#3a3566}[data-theme=dark] .tb-theme[aria-pressed=true] .sw{background:var(--brand)}
+[data-theme=dark] .bottom-nav{border-color:rgba(255,255,255,.18)}
+/* en-tête compact sur téléphone : le nom ne doit jamais être coupé */
+.tb-in{gap:6px}.tb-brand{flex:1 1 auto;min-width:0;gap:8px}.tb-brand span{font-size:16px;overflow:hidden;text-overflow:clip}
+.tb-brand img{width:38px;height:38px}
+.tb-right{gap:6px}.tb-plus,.tb-bal{height:36px;border-radius:11px}.tb-plus{width:36px}.tb-menu{width:36px;height:36px}
+.tb-bal{padding:0 10px;font-size:13px}.tb-bal .i{display:none}
+@media(min-width:440px){.tb-bal .i{display:block}.tb-brand span{font-size:18px}}

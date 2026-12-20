@@ -308,3 +308,25 @@ init(); initGoogle();
     if (id === 'how' || id === 'faq') setTimeout(() => $(id).scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
   });
 })();
+
+/* ---------- Thème clair / sombre + en-tête flottant ---------- */
+(function () {
+  const root = document.documentElement, btn = $('themeBtn');
+  const apply = t => {
+    if (t === 'dark') root.dataset.theme = 'dark'; else delete root.dataset.theme;
+    btn.setAttribute('aria-pressed', t === 'dark');
+    $('themeTxt').textContent = t === 'dark' ? 'Mode clair' : 'Mode sombre';
+    $('themeIco').innerHTML = t === 'dark'
+      ? '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>'
+      : '<path d="M21 13.5A8.5 8.5 0 0110.5 3 8.5 8.5 0 1021 13.5z"/>';
+    $('themeMeta').setAttribute('content', t === 'dark' ? '#1a1735' : '#ffffff');
+  };
+  apply(root.dataset.theme === 'dark' ? 'dark' : 'light');
+  btn.addEventListener('click', () => {
+    const t = root.dataset.theme === 'dark' ? 'light' : 'dark';
+    apply(t); try { localStorage.setItem('ib-theme', t); } catch {}
+  });
+  const bar = $('topbar');
+  const onScroll = () => bar.classList.toggle('scrolled', scrollY > 8);
+  addEventListener('scroll', onScroll, { passive: true }); onScroll();
+})();

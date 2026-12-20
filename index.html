@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#0a1f45">
+  <meta name="theme-color" content="#ffffff" id="themeMeta">
   <title>INSTA BOOST (Instaboost) — Services réseaux sociaux en FC, Congo RDC</title>
   <meta name="description" content="INSTA BOOST (Instaboost) : développez votre présence sur Instagram, TikTok, Facebook, YouTube et Telegram. Abonnés, vues, j'aime payables en francs congolais (FC).">
   <meta name="keywords" content="instaboost, insta boost, INSTA BOOST, Lunia TsL Groupe, abonnés Instagram, followers TikTok, réseaux sociaux, RDC, Congo, Kinshasa, francs congolais">
@@ -33,7 +33,7 @@
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
-  <script>document.documentElement.classList.add("js")</script>
+  <script>document.documentElement.classList.add("js");try{var _t=localStorage.getItem("ib-theme");if(_t==="dark")document.documentElement.dataset.theme="dark"}catch(e){}</script>
   <link rel="stylesheet" href="style.css">
   <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
@@ -63,6 +63,7 @@
     </div>
   </div>
   <nav class="tb-panel" id="menuPanel" aria-label="Menu" hidden>
+    <button type="button" class="tb-theme" id="themeBtn" aria-pressed="false"><svg class="i" id="themeIco" viewBox="0 0 24 24"><path d="M21 13.5A8.5 8.5 0 0110.5 3 8.5 8.5 0 1021 13.5z"/></svg><span id="themeTxt">Mode sombre</span><i class="sw"></i></button>
     <a href="#top"><svg class="i"><use href="#i-home"/></svg>Accueil</a>
     <a href="#services" data-t="cmd"><svg class="i"><use href="#i-bolt"/></svg>Commander</a>
     <a href="#orders"><svg class="i"><use href="#i-box"/></svg>Commandes</a>
