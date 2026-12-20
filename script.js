@@ -293,3 +293,18 @@ if (/iphone|ipad|ipod/i.test(navigator.userAgent) && !standalone) {   // iPhone 
   $('installTxt').textContent = 'Dans Safari, touche le bouton Partager, puis « Sur l’écran d’accueil ».';
 }
 init(); initGoogle();
+
+/* ---------- Menu de l'en-tête (3 barres) ---------- */
+(function () {
+  const btn = $('menuBtn'), panel = $('menuPanel'), bg = $('menuBg');
+  const setMenu = open => { panel.hidden = bg.hidden = !open; btn.setAttribute('aria-expanded', open); btn.setAttribute('aria-label', open ? 'Fermer le menu' : 'Ouvrir le menu'); };
+  btn.addEventListener('click', () => setMenu(panel.hidden));
+  bg.addEventListener('click', () => setMenu(false));
+  addEventListener('keydown', e => { if (e.key === 'Escape') setMenu(false); });
+  panel.addEventListener('click', e => {
+    const a = e.target.closest('a'); if (!a) return;
+    setMenu(false);
+    const id = a.getAttribute('href').slice(1);
+    if (id === 'how' || id === 'faq') setTimeout(() => $(id).scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
+  });
+})();

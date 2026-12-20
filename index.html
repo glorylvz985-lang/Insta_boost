@@ -50,12 +50,31 @@
   <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
 </defs></svg>
 
+<header class="topbar" id="topbar">
+  <div class="tb-in">
+    <a class="tb-brand" href="#top" aria-label="INSTA BOOST, accueil">
+      <img src="/icon-192.png" width="40" height="40" alt="" onerror="this.onerror=null;this.src='/favicon-32.png'">
+      <span>INSTA <b>BOOST</b></span>
+    </a>
+    <button type="button" class="tb-menu" id="menuBtn" aria-label="Ouvrir le menu" aria-expanded="false" aria-controls="menuPanel"><i></i><i></i><i></i></button>
+  </div>
+  <nav class="tb-panel" id="menuPanel" aria-label="Menu" hidden>
+    <a href="#top"><svg class="i"><use href="#i-home"/></svg>Accueil</a>
+    <a href="#services" data-t="cmd"><svg class="i"><use href="#i-bolt"/></svg>Commander</a>
+    <a href="#orders"><svg class="i"><use href="#i-box"/></svg>Commandes</a>
+    <a href="#paiement"><svg class="i"><use href="#i-wallet"/></svg>Mon solde</a>
+    <a href="#compte"><svg class="i"><use href="#i-user"/></svg>Profil</a>
+    <a href="#how"><svg class="i"><use href="#i-arrow"/></svg>Comment ça marche</a>
+    <a href="#faq"><svg class="i"><use href="#i-arrow"/></svg>FAQ</a>
+  </nav>
+</header>
+<div class="tb-bg" id="menuBg" hidden></div>
+
 <main id="top">
   <!-- ACCUEIL : uniquement la commande -->
   <section class="tab" id="services" data-tab="home">
     <div class="brandbar">
       <h1 class="sr-only">INSTA BOOST (Instaboost) : services pour réseaux sociaux en francs congolais</h1>
-      <img class="logo-main" src="/logo-banner.jpg" width="800" height="556" alt="INSTA BOOST by Lunia TsL Groupe : développez votre présence sur les réseaux sociaux" fetchpriority="high" onerror="this.onerror=null;this.src='/icon-512.png'">
     </div>
     <div class="balance-card">
       <div><small>Mon solde</small><b id="homeBal">0 FC</b></div>
