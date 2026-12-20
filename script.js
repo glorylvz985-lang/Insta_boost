@@ -330,3 +330,37 @@ init(); initGoogle();
   const onScroll = () => bar.classList.toggle('scrolled', scrollY > 8);
   addEventListener('scroll', onScroll, { passive: true }); onScroll();
 })();
+
+/* ---------- Service client : questions automatiques + WhatsApp ---------- */
+const WA_NUM = '17096012263', ADMIN_MAIL = 'glorylvz985@gmail.com';
+(function () {
+  const Q = [
+    ['Combien de temps prend une commande ?', () => 'Le démarrage est généralement rapide, mais le délai dépend du service choisi et de la quantité demandée. Tu peux suivre le statut dans « Commandes ».'],
+    ['Où est ma commande ?', () => {
+      const o = (me.orders || []).slice(0, 3);
+      return o.length ? 'Tes dernières commandes :\n' + o.map(x => `n° ${x.id} · ${x.service} → ${x.statusFr || x.status}`).join('\n') + '\n\nLe statut se met à jour avec « Actualiser » dans Commandes.'
+        : 'Je ne trouve aucune commande. Si tu as déjà commandé, connecte-toi avec Google (onglet Profil) pour retrouver tes commandes.';
+    }],
+    ['Comment recharger mon solde ?', () => `Va dans « Solde », enregistre ton e-mail, appuie sur « Payer » (minimum ${fc(me.minDeposit || 3000)}) et paie avec le même e-mail. Ton solde est crédité automatiquement, en général en moins d’une minute.`],
+    ['J’ai payé mais mon solde n’a pas changé', () => 'Vérifie que tu as payé avec exactement le même e-mail enregistré dans « Solde », attends 1 à 2 minutes puis rouvre le site. Si rien ne change, écris-nous sur WhatsApp avec ton e-mail et la preuve de paiement.'],
+    ['Quel lien dois-je envoyer ?', () => 'Le lien public de ton profil ou de ta publication (https://…). Le compte doit être public. Ne donne jamais ton mot de passe.'],
+    ['Ma commande a échoué', () => 'Si le fournisseur refuse la commande, ton solde est remboursé automatiquement. Tu peux alors réessayer ou choisir un autre service.'],
+    ['Les résultats sont-ils garantis ?', () => 'Non : les services dépendent des plateformes tierces et peuvent varier. Certains services proposent un rechargement en cas de baisse (indiqué sur la carte).']
+  ];
+  const waLink = () => `https://wa.me/${WA_NUM}?text=` + encodeURIComponent(`Bonjour Glory, j’ai un problème sur INSTA BOOST. Mon identifiant client : ${me.code || '—'}`);
+  const fab = document.createElement('button'); fab.type = 'button'; fab.className = 'sc-fab'; fab.id = 'scFab'; fab.setAttribute('aria-label', 'Service client');
+  fab.innerHTML = '<svg class="i" viewBox="0 0 24 24"><path d="M21 12a8 8 0 01-11.6 7.1L4 20l1-4.6A8 8 0 1121 12z"/></svg>';
+  const box = document.createElement('div'); box.className = 'sc-box'; box.hidden = true; box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', 'Service client');
+  box.innerHTML = '<div class="sc-head"><div><b>Service client</b><small>Réponses instantanées</small></div><button type="button" aria-label="Fermer">✕</button></div><div class="sc-msgs"></div><div class="sc-q"></div><p class="sc-note">Problème persiste ?</p><a class="sc-wa" target="_blank" rel="noopener">Envoyer un message à Glory sur WhatsApp</a>';
+  document.body.append(fab, box);
+  const msgs = box.querySelector('.sc-msgs'), qs = box.querySelector('.sc-q'), wa = box.querySelector('.sc-wa');
+  const say = (t, who) => { const d = document.createElement('div'); d.className = 'sc-m ' + who; d.textContent = t; msgs.appendChild(d); msgs.scrollTop = msgs.scrollHeight; };
+  Q.forEach(([q, a]) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = q; b.addEventListener('click', () => { say(q, 'me'); setTimeout(() => say(a(), 'bot'), 250); }); qs.appendChild(b); });
+  const open = v => { box.hidden = !v; if (v) { wa.href = waLink(); if (!msgs.children.length) say('Bonjour 👋 Choisis une question ci-dessous, je te réponds tout de suite.', 'bot'); } };
+  fab.addEventListener('click', () => open(box.hidden));
+  box.querySelector('.sc-head button').addEventListener('click', () => open(false));
+  $('menuHelp').addEventListener('click', e => { e.preventDefault(); open(true); });
+  // Lien « Administration » : visible seulement pour le compte Google administrateur
+  const syncAdmin = () => { const g = me.google; $('menuAdmin').hidden = !(g && String(g.email).toLowerCase() === ADMIN_MAIL); };
+  const _rm = renderMe; renderMe = (m, q) => { _rm(m, q); syncAdmin(); };
+})();
