@@ -13,8 +13,10 @@ const PAY_URL = process.env.PAY_URL || 'https://huntergaming.mychariow.com/prd_n
 const MIN_DEPOSIT = 3000;          // dépôt minimum en FC
 const MAX_AUTO_CREDIT = 200000;    // au-dessus, le paiement est mis de côté pour vérification
 const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID || '854083223280-qtvin7nr2im93s78fuapn4tc5hanp2gb.apps.googleusercontent.com';
-const R_URL = process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL;
-const R_TOKEN = process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN;
+// Vercel peut ajouter un préfixe aux variables (ex. STORAGE_KV_REST_API_URL) : on les retrouve quel que soit le nom
+const envFind = re => { const k = Object.keys(process.env).find(n => re.test(n) && process.env[n]); return k ? process.env[k] : undefined; };
+const R_URL = process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL || envFind(/(REDIS_REST_URL|REST_API_URL)$/);
+const R_TOKEN = process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN || envFind(/(REDIS_REST_TOKEN|REST_API_TOKEN)$/);
 
 const STORAGE = !!(R_URL && R_TOKEN);
 async function redis(...cmd) {
@@ -267,7 +269,10 @@ module.exports = async (req, res) => {
       return send(res, 200, (await getServices()).map(({ _rate, ...pub }) => pub), { 'Cache-Control': 'public, s-maxage=300, stale-while-revalidate=600' });
     }
     if (req.method === 'GET' && path === '/api/status') {
-      return send(res, 200, { keyConfigured: !!PANEL_KEY, storage: STORAGE, adminConfigured: ADMIN_TOKEN.length >= 16 });
+      let storageOk = false, storageError = '';
+      if (STORAGE) { try { storageOk = (await redis('PING')) === 'PONG'; } catch (e) { storageError = String(e.message || e).slice(0, 120); } }
+      const envNames = Object.keys(process.env).filter(n => /REDIS|KV_|UPSTASH|STORAGE/i.test(n));   // noms seulement, jamais les valeurs
+      return send(res, 200, { keyConfigured: !!PANEL_KEY, storage: STORAGE, storageOk, storageError, envNames, adminConfigured: ADMIN_TOKEN.length >= 16 });
     }
     // Crédit manuel (en attendant le paiement automatique) — protégé par ADMIN_TOKEN
     // Page privée des bénéfices : coût du panel, prix de vente et gain par produit
