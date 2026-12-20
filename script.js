@@ -6,14 +6,10 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;'
 const NAMES = { instagram: 'Instagram', tiktok: 'TikTok', facebook: 'Facebook', youtube: 'YouTube', telegram: 'Telegram', twitter: 'X / Twitter', whatsapp: 'WhatsApp', spotify: 'Spotify', snapchat: 'Snapchat', linkedin: 'LinkedIn', twitch: 'Twitch', threads: 'Threads', pinterest: 'Pinterest', soundcloud: 'SoundCloud', other: 'Autres' };
 const ORDER = Object.keys(NAMES);
 const KINDS = ['Abonnés', 'Membres', "J'aime", 'Réactions', 'Vues', 'Écoutes', 'Commentaires', 'Partages', 'Enregistrements', 'Autres'];
-// Logos officiels (en couleur). Repli : logo-<plateforme>.svg, puis une lettre.
-const LOGO = { instagram: 'E4405F', tiktok: '000000', facebook: '1877F2', youtube: 'FF0000', telegram: '26A5E4', x: '000000', whatsapp: '25D366', spotify: '1DB954', snapchat: 'FFCB00', linkedin: '0A66C2', twitch: '9146FF', threads: '000000', pinterest: 'BD081C', soundcloud: 'FF3300' };
-const SLUG = { twitter: 'x' };
 const icon = (p, cls = 'ico') => {
   if (!p || !NAMES[p]) return '';
-  const slug = SLUG[p] || p, col = LOGO[slug];
-  const src = col ? `https://cdn.simpleicons.org/${slug}/${col}` : `logo-${p}.svg`;
-  return `<span class="${cls}"><img src="${src}" alt="" loading="lazy" onerror="if(!this.dataset.f){this.dataset.f=1;this.src='logo-${p}.svg'}else{this.replaceWith(document.createTextNode('${NAMES[p][0]}'))}"></span>`;
+  // Logos hébergés sur le site (logo-<plateforme>.svg) : aucune dépendance à un service externe.
+  return `<span class="${cls}"><img src="/logo-${p}.svg" alt="" loading="lazy" onerror="this.replaceWith(document.createTextNode('${NAMES[p][0]}'))"></span>`;
 };
 
 let services = [], catPlat = 'all', catKind = 'all', catLimit = 24, sel = null;
