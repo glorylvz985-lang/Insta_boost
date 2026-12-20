@@ -47,6 +47,18 @@ td{padding:10px 10px;border-bottom:1px solid var(--line);text-align:right;font-v
     <div class="tw"><table><thead><tr>
       <th data-k="name">Produit et coût</th><th data-k="price">Prix de vente</th><th data-k="profit">Tu gagnes</th>
     </tr></thead><tbody id="body"></tbody></table></div>
+    <div class="card" id="payCard">
+      <h2 style="margin:0 0 4px;font-size:18px">Paiements Chariow</h2>
+      <p class="muted" style="margin:0 0 12px">Les paiements reçus sont crédités automatiquement. Voici les derniers événements.</p>
+      <div class="row">
+        <label>Secret de signature Chariow (whsec_…)<input id="secret" type="password" placeholder="whsec_..." style="min-width:260px" autocomplete="off"></label>
+        <button type="button" id="saveSecret">Enregistrer le secret</button>
+        <span id="secretMsg" class="muted"></span>
+      </div>
+      <p class="muted" style="margin:10px 0 0">Adresse à mettre dans Chariow (Automatisations, Pulses) : <b id="hookUrl"></b></p>
+      <div class="tw" style="margin-top:12px"><table><thead><tr><th style="cursor:default">Quand et qui</th><th style="cursor:default">Montant lu</th><th style="cursor:default">Résultat</th></tr></thead><tbody id="payBody"><tr><td colspan="3" class="muted" style="text-align:center">Aucun paiement reçu pour l’instant.</td></tr></tbody></table></div>
+      <details style="margin-top:10px"><summary class="muted" style="cursor:pointer">Voir le dernier message brut reçu (pour vérification)</summary><pre id="rawLast" style="white-space:pre-wrap;word-break:break-all;font-size:11px;background:#f4f6fb;padding:10px;border-radius:8px"></pre></details>
+    </div>
     <p class="muted" style="margin-top:12px">Coût et prix sont pour la quantité choisie. Pour appliquer une marge au site : dans <b>api/index.js</b>, change la valeur de <b>1.5</b> sur la ligne <b>const MARKUP</b> (1.5 = +50 %, 2 = +100 %).</p>
   </div>
 </div>
@@ -55,15 +67,34 @@ const $ = id => document.getElementById(id);
 const fc = n => new Intl.NumberFormat('fr-FR').format(Math.round(n)).replace(/[\u202f\u00a0]/g, ' ') + ' FC';
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const NAMES = {instagram:'Instagram',tiktok:'TikTok',facebook:'Facebook',youtube:'YouTube',telegram:'Telegram',twitter:'X / Twitter',whatsapp:'WhatsApp',spotify:'Spotify',snapchat:'Snapchat',linkedin:'LinkedIn',twitch:'Twitch',threads:'Threads',pinterest:'Pinterest',soundcloud:'SoundCloud',other:'Autres'};
-let data = null, filter = 'all', sortK = 'profit', sortDir = -1;
+let token = '', data = null, filter = 'all', sortK = 'profit', sortDir = -1;
 
 $('login').addEventListener('submit', async e => {
   e.preventDefault(); $('msg').textContent = 'Chargement…';
   try {
     const r = await fetch('/api/admin/profits', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({token: $('pwd').value})});
     const d = await r.json(); if (!r.ok) throw new Error(d.error || 'Erreur');
-    data = d; $('msg').textContent = ''; $('login').classList.add('hide'); $('app').classList.remove('hide'); reset();
+    data = d; $('msg').textContent = ''; token = $('pwd').value; loadPay(); $('login').classList.add('hide'); $('app').classList.remove('hide'); reset();
   } catch (err) { $('msg').textContent = err.message; }
+});
+$('hookUrl').textContent = location.origin + '/api/chariow';
+async function loadPay() {
+  try {
+    const r = await fetch('/api/admin/payments', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({token})});
+    const d = await r.json(); if (!r.ok) throw new Error(d.error || 'Erreur');
+    $('secretMsg').textContent = d.secretSet ? 'Secret enregistré ✓' : 'Secret pas encore enregistré';
+    const when = t => new Date(t).toLocaleString('fr-FR');
+    $('payBody').innerHTML = d.events.length ? d.events.map(e => `<tr><td>${esc(when(e.t))}<div class="pf">${esc(e.email || '—')}${e.saleId ? ' · ' + esc(e.saleId) : ''}</div></td><td>${e.amount ? fc(e.amount) + (e.currency ? ' ' + esc(e.currency) : '') : '—'}</td><td class="${e.status === 'crédité' ? 'gain' : (/refus|illisible|suspect|devise|absent/.test(e.status) ? 'loss' : '')}">${esc(e.status)}</td></tr>`).join('') : '<tr><td colspan="3" class="muted" style="text-align:center">Aucun paiement reçu pour l’instant.</td></tr>';
+    const withRaw = d.events.find(e => e.raw); $('rawLast').textContent = withRaw ? withRaw.raw : 'Rien reçu pour l’instant.';
+  } catch (err) { $('payBody').innerHTML = `<tr><td colspan="3" class="muted" style="text-align:center">${esc(err.message)}</td></tr>`; }
+}
+$('saveSecret').addEventListener('click', async () => {
+  $('secretMsg').textContent = '…';
+  try {
+    const r = await fetch('/api/admin/config', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({token, chariowSecret: $('secret').value})});
+    const d = await r.json(); if (!r.ok) throw new Error(d.error || 'Erreur');
+    $('secret').value = ''; loadPay();
+  } catch (err) { $('secretMsg').textContent = err.message; }
 });
 function reset() { $('rate').value = data.rate; $('margin').value = Math.round((data.markup - 1) * 100); render(); }
 function rows() {

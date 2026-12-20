@@ -7,6 +7,7 @@
   <meta name="description" content="INSTA BOOST : services de croissance pour réseaux sociaux, payables en francs congolais. Commande en quelques clics.">
   <title>INSTA BOOST — Services réseaux sociaux en FC</title>
   <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <script>document.documentElement.classList.add("js")</script>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -63,14 +64,21 @@
         <aside class="card wallet" id="portefeuille">
           <span class="eyebrow">MON PORTEFEUILLE</span>
           <strong class="balance" id="balance">0 FC</strong>
-          <p class="muted">Ton identifiant client : <b class="code" id="clientCode">—</b></p>
+          <p class="muted">Identifiant client : <b class="code" id="clientCode">—</b></p>
           <div class="note">
-            <b>Ajouter du solde</b>
-            <p>Les recharges sont créditées manuellement après paiement. Envoie ton identifiant client et le montant (à partir de 2 000 FC) à l’équipe :</p>
-            <div class="amount-grid">
-              <span>2 000</span><span>3 000</span><span>4 000</span><span>6 000</span><span>10 000</span><span>25 000</span>
-            </div>
-            <p class="fineprint">Montants proposés en FC. Le solde est lié à cet appareil/navigateur : ne vide pas tes cookies sans noter ton identifiant.</p>
+            <b>Recharger · minimum <span id="minDep">3 000</span> FC</b>
+            <ol class="pay-steps">
+              <li>Enregistre l’e-mail que tu utiliseras pour payer.</li>
+              <li>Appuie sur « Payer » et termine le paiement avec <u>le même e-mail</u>.</li>
+              <li>Ton solde est crédité automatiquement.</li>
+            </ol>
+            <form class="email-form" id="emailForm" novalidate>
+              <input id="email" type="email" inputmode="email" autocomplete="email" placeholder="ton@email.com" aria-label="Ton e-mail de paiement" required>
+              <button class="ghost-btn small" type="submit">Enregistrer</button>
+            </form>
+            <p class="form-msg" id="emailMsg" role="status"></p>
+            <a class="primary-btn full" id="payBtn" href="#" target="_blank" rel="noopener">Payer · min. 3 000 FC</a>
+            <p class="fineprint">Le solde est lié à cet appareil/navigateur : ne vide pas tes cookies sans noter ton identifiant.</p>
           </div>
         </aside>
       </div>
@@ -88,17 +96,19 @@
       <div class="section-heading"><div><span class="eyebrow">TARIFS</span><h2>Catalogue et prix en FC</h2></div>
         <input class="search" id="search" type="search" placeholder="Rechercher un service…" aria-label="Rechercher un service"></div>
       <div class="chips" id="catChips"></div>
+      <div class="chips kinds" id="kindChips"></div>
       <div class="card table-wrap">
         <table><thead><tr><th>ID</th><th>Service</th><th>Prix / 1 000</th><th>Min</th><th>Max</th></tr></thead>
         <tbody id="catalogBody"><tr><td colspan="5" class="empty">Chargement du catalogue…</td></tr></tbody></table>
       </div>
+      <div class="more"><button type="button" class="ghost-btn" id="moreBtn" hidden>Afficher plus</button></div>
       <p class="fineprint">Les délais et la qualité varient selon le service. Les résultats ne sont pas garantis et dépendent des règles de chaque plateforme.</p>
     </section>
 
     <section class="section" id="how">
       <span class="eyebrow">SIMPLE ET TRANSPARENT</span><h2>Comment ça marche ?</h2>
       <div class="steps">
-        <div><b>01</b><h3>Ajoute du solde</h3><p>Recharge ton portefeuille en francs congolais. Ton solde est utilisable à tout moment.</p></div>
+        <div><b>01</b><h3>Ajoute du solde</h3><p>Recharge ton portefeuille en francs congolais (minimum 3 000 FC). Ton solde est crédité automatiquement après le paiement.</p></div>
         <div><b>02</b><h3>Choisis ton service</h3><p>Sélectionne la plateforme, colle ton lien et indique la quantité. Le prix s’affiche avant validation.</p></div>
         <div><b>03</b><h3>Suis ta commande</h3><p>La commande démarre automatiquement et son statut est visible dans « Mes commandes ».</p></div>
       </div>
@@ -111,7 +121,7 @@
         <details><summary>Combien de temps prend une commande ?</summary><p>Le démarrage est généralement rapide, mais le délai dépend du service choisi et de la quantité demandée.</p></details>
         <details><summary>Que se passe-t-il si une commande échoue ?</summary><p>Si le fournisseur refuse la commande, ton solde est automatiquement remboursé.</p></details>
         <details><summary>Les résultats sont-ils garantis ?</summary><p>Non. Les services dépendent de plateformes tierces et peuvent varier. Certains services proposent un rechargement en cas de baisse.</p></details>
-        <details><summary>Comment recharger mon solde ?</summary><p>Contacte l’équipe avec ton identifiant client et le montant choisi ; ton solde est crédité après confirmation du paiement.</p></details>
+        <details><summary>Comment recharger mon solde ?</summary><p>Enregistre ton e-mail dans « Mon portefeuille », appuie sur « Payer » (minimum 3 000 FC) et paie avec le même e-mail. Ton solde est crédité automatiquement, en général en moins d’une minute.</p></details>
       </div>
     </section>
   </main>
