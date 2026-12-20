@@ -11,7 +11,8 @@ const markupOf = p => (MARKUP_BY[p] > 1 ? MARKUP_BY[p] : MARKUP);
 const ADMIN_TOKEN = process.env.ADMIN_TOKEN || 'ItifwDKantByAh0HkVV2lKJN';   // mot de passe de la page /admin.html
 const ADMIN_EMAIL = (process.env.ADMIN_EMAIL || 'glorylvz985@gmail.com').toLowerCase();   // ce compte Google entre dans l'administration sans mot de passe
 const PAY_URL = process.env.PAY_URL || 'https://huntergaming.mychariow.com/prd_n8a0hzhl/checkout';
-const MIN_DEPOSIT = 3000;          // dépôt minimum en FC
+const MIN_DEPOSIT = 2000;          // dépôt minimum en FC
+const PER_PLATFORM = 10;          // nombre de services gardés par plateforme (les moins chers)
 const MAX_AUTO_CREDIT = 200000;    // au-dessus, le paiement est mis de côté pour vérification
 const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID || '854083223280-qtvin7nr2im93s78fuapn4tc5hanp2gb.apps.googleusercontent.com';
 // ===== À REMPLIR SI LES VARIABLES VERCEL NE MARCHENT PAS : colle ici l'URL et le jeton REST d'Upstash, entre les guillemets =====
@@ -98,8 +99,16 @@ async function getServices() {
     }
   });
   if (!list.length) throw new Error(lastErr);
-  cache = { at: Date.now(), list };
-  return list;
+  // On ne garde que les PER_PLATFORM services les moins chers de chaque plateforme
+  const byPlat = {};
+  for (const s of list) (byPlat[s.platform] = byPlat[s.platform] || []).push(s);
+  const kept = [];
+  for (const arr of Object.values(byPlat)) {
+    arr.sort((a, b) => a.per1000 - b.per1000 || a._cost1000 - b._cost1000 || a.id - b.id);
+    kept.push(...arr.slice(0, PER_PLATFORM));
+  }
+  cache = { at: Date.now(), list: kept };
+  return kept;
 }
 
 const STATUS_FR = { Pending: 'En attente', 'In progress': 'En cours', Processing: 'En cours', Completed: 'Terminée', Partial: 'Partielle', Canceled: 'Annulée', Cancelled: 'Annulée', Refunded: 'Remboursée' };
