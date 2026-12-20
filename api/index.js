@@ -12,6 +12,7 @@ const ADMIN_TOKEN = process.env.ADMIN_TOKEN || 'ItifwDKantByAh0HkVV2lKJN';   // 
 const PAY_URL = process.env.PAY_URL || 'https://huntergaming.mychariow.com/prd_n8a0hzhl/checkout';
 const MIN_DEPOSIT = 3000;          // dépôt minimum en FC
 const MAX_AUTO_CREDIT = 200000;    // au-dessus, le paiement est mis de côté pour vérification
+const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID || '854083223280-qtvin7nr2im93s78fuapn4tc5hanp2gb.apps.googleusercontent.com';
 const R_URL = process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL;
 const R_TOKEN = process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN;
 
@@ -108,6 +109,23 @@ async function listOrders(sid) {
 }
 
 const EMAIL_RE = /^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,}$/;
+
+// Lie une adresse e-mail à un compte et crédite les paiements reçus avant la liaison. Renvoie -1 si l'e-mail appartient à un autre compte.
+async function attachEmail(sid, e) {
+  const owner = await redis('GET', 'e:' + e);
+  if (owner && owner !== sid) return -1;
+  const old = await redis('GET', 'we:' + sid);
+  if (old && old !== e) await redis('DEL', 'e:' + old);
+  await redis('SET', 'e:' + e, sid); await redis('SET', 'we:' + sid, e);
+  let credited = 0;
+  const h = (await redis('HGETALL', 'pend:' + e)) || [];
+  for (let i = 0; i < h.length; i += 2) {
+    if ((await redis('HDEL', 'pend:' + e, h[i])) === 1) credited += Number(h[i + 1]) || 0;
+  }
+  if (credited > 0) await redis('INCRBY', 'w:' + sid, credited);
+  return credited;
+}
+const sidCookie = sid => `ib_sid=${sid}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=31536000`;
 async function rateLimit(req, max) {
   const ip = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim() || 'x';
   const rk = 'rl:' + ip + ':' + Math.floor(Date.now() / 60000);
@@ -254,14 +272,20 @@ module.exports = async (req, res) => {
       return send(res, 200, { ok: true });
     }
 
+    // Déconnexion : on oublie le cookie ; le solde reste attaché au compte Google
+    if (req.method === 'POST' && path === '/api/logout') {
+      return send(res, 200, { ok: true }, { 'Set-Cookie': 'ib_sid=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0' });
+    }
+
     const s = await session(req); const H = s.headers;
 
     if (req.method === 'GET' && path === '/api/me') {
       const pay = { payUrl: PAY_URL, minDeposit: MIN_DEPOSIT };
-      if (!STORAGE) return send(res, 200, { code: s.code, balance: 0, orders: [], ordersEnabled: false, email: '', ...pay }, H);
+      if (!STORAGE) return send(res, 200, { code: s.code, balance: 0, orders: [], ordersEnabled: false, email: '', google: null, ...pay }, H);
       const balance = Number(await redis('GET', 'w:' + s.sid)) || 0;
       const email = (await redis('GET', 'we:' + s.sid)) || '';
-      return send(res, 200, { code: s.code, balance, orders: await listOrders(s.sid), ordersEnabled: true, email, ...pay }, H);
+      let google = null; try { const gp = await redis('GET', 'gp:' + s.sid); google = gp ? JSON.parse(gp) : null; } catch {}
+      return send(res, 200, { code: s.code, balance, orders: await listOrders(s.sid), ordersEnabled: true, email, google, ...pay }, H);
     }
     if (!STORAGE) return send(res, 503, { error: 'Les commandes ne sont pas encore activées sur ce site.' }, H);
 
@@ -283,6 +307,44 @@ module.exports = async (req, res) => {
       }
       const balance = credited > 0 ? await redis('INCRBY', 'w:' + s.sid, credited) : Number(await redis('GET', 'w:' + s.sid)) || 0;
       return send(res, 200, { email: e, credited, balance }, H);
+    }
+
+    // Connexion avec Google : le jeton est vérifié auprès de Google (audience = ton Client ID)
+    if (req.method === 'POST' && path === '/api/google-login') {
+      if (await rateLimit(req, 12)) return send(res, 429, { error: 'Trop de demandes, réessaie dans une minute.' }, H);
+      const { credential } = await readJSON(req);
+      if (typeof credential !== 'string' || credential.length < 100 || credential.length > 4096) return send(res, 400, { error: 'Jeton Google invalide.' }, H);
+      let info;
+      try {
+        const r = await fetch('https://oauth2.googleapis.com/tokeninfo?id_token=' + encodeURIComponent(credential), { signal: AbortSignal.timeout(10000) });
+        info = await r.json(); if (!r.ok) throw new Error('refusé');
+      } catch { return send(res, 401, { error: 'Connexion Google refusée. Réessaie.' }, H); }
+      const issOk = info.iss === 'accounts.google.com' || info.iss === 'https://accounts.google.com';
+      if (info.aud !== GOOGLE_CLIENT_ID || !issOk || String(info.email_verified) !== 'true' || !info.sub || Number(info.exp) * 1000 < Date.now())
+        return send(res, 401, { error: 'Connexion Google refusée.' }, H);
+      const email = String(info.email || '').toLowerCase();
+      if (!EMAIL_RE.test(email)) return send(res, 400, { error: 'Adresse Google invalide.' }, H);
+
+      // Compte cible : déjà connu par Google, sinon par e-mail de paiement, sinon la session actuelle
+      const target = (await redis('GET', 'g:' + info.sub)) || (await redis('GET', 'e:' + email)) || s.sid;
+      if (target !== s.sid) {                                       // on rapatrie le solde et les commandes de la session anonyme
+        const bal = Number(await redis('GET', 'w:' + s.sid)) || 0;
+        if (bal > 0) {
+          const left = await redis('DECRBY', 'w:' + s.sid, bal);
+          if (left >= 0) await redis('INCRBY', 'w:' + target, bal); else await redis('INCRBY', 'w:' + s.sid, bal);
+        }
+        const oh = (await redis('HGETALL', 'o:' + s.sid)) || [];
+        for (let i = 0; i < oh.length; i += 2) await redis('HSET', 'o:' + target, oh[i], oh[i + 1]);
+        if (oh.length) await redis('DEL', 'o:' + s.sid);
+      }
+      await redis('SET', 'g:' + info.sub, target);
+      await redis('SET', 'c:' + target.slice(0, 8).toUpperCase(), target, 'NX');
+      const pic = String(info.picture || '');
+      const google = { email, name: String(info.name || '').slice(0, 80), picture: /^https:\/\//.test(pic) ? pic.slice(0, 300) : '' };
+      await redis('SET', 'gp:' + target, JSON.stringify(google));
+      const credited = await attachEmail(target, email);            // l'e-mail Google devient l'e-mail de paiement
+      const headers = { ...H }; if (target !== s.sid) headers['Set-Cookie'] = sidCookie(target);
+      return send(res, 200, { ok: true, google, credited: Math.max(0, credited) }, headers);
     }
 
     if (req.method === 'POST' && path === '/api/order') {
