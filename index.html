@@ -25,30 +25,7 @@
   <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
 </defs></svg>
 
-<header class="topbar" id="top">
-  <a class="brand" href="#top"><span class="brand-mark">IB</span><span class="bname">INSTA <b>BOOST</b></span></a>
-  <nav id="nav">
-    <a href="#services">Services</a><a href="#orders">Commandes</a><a href="#compte">Mon compte</a><a href="#how">Fonctionnement</a><a href="#faq">FAQ</a>
-  </nav>
-  <div class="top-actions">
-    <a class="add-btn" href="#paiement" aria-label="Recharger mon solde"><svg class="i"><use href="#i-plus"/></svg></a>
-    <a class="wallet-chip" href="#paiement" title="Mon solde"><svg class="i"><use href="#i-wallet"/></svg><b id="chipBalance">0 FC</b></a>
-    <a class="login-pill" id="loginPill" href="#compte">Connexion</a>
-    <div class="profile-wrap">
-      <button type="button" class="avatar-btn" id="avBtn" aria-label="Mon profil" aria-expanded="false" hidden>
-        <span id="avLetter">?</span><img id="avImg" alt="" referrerpolicy="no-referrer" hidden>
-      </button>
-      <div class="menu-pop" id="avMenu" hidden>
-        <div class="mp-head"><b id="mpName"></b><small id="mpMail"></small></div>
-        <a href="#compte">Mon profil</a><a href="#orders">Mes commandes</a><a href="#paiement">Recharger mon solde</a>
-        <button type="button" id="mpOut">Se déconnecter</button>
-      </div>
-    </div>
-    <button class="menu-btn" id="menuBtn" aria-label="Ouvrir le menu" aria-expanded="false">☰</button>
-  </div>
-</header>
-
-<main>
+<main id="top">
   <section class="hero">
     <div class="hero-copy">
       <span class="eyebrow">SERVICES POUR RÉSEAUX SOCIAUX</span>
@@ -179,11 +156,11 @@
 </div>
 
 <nav class="bottom-nav" aria-label="Navigation">
-  <a href="#top"><svg class="i"><use href="#i-home"/></svg>Accueil</a>
-  <a href="#orders"><svg class="i"><use href="#i-box"/></svg>Commandes<i class="dot" id="bnDot" hidden></i></a>
-  <a class="bn-main" href="#services"><span><svg class="i"><use href="#i-bolt"/></svg></span>Commander</a>
-  <a href="#compte"><svg class="i"><use href="#i-user"/></svg>Compte</a>
-  <a href="#paiement"><svg class="i"><use href="#i-card"/></svg>Recharger</a>
+  <a href="#top" data-s="top"><svg class="i"><use href="#i-home"/></svg><span>Accueil</span></a>
+  <a href="#orders" data-s="orders"><svg class="i"><use href="#i-box"/></svg><span>Commandes</span><i class="dot" id="bnDot" hidden></i></a>
+  <a class="bn-main" href="#services" data-s="services"><em><svg class="i"><use href="#i-bolt"/></svg></em><span>Commander</span></a>
+  <a class="bn-bal" href="#paiement" data-s="paiement" aria-label="Mon solde"><small>Solde</small><b id="bnBal">0 FC</b></a>
+  <a href="#compte" data-s="compte" aria-label="Mon profil"><span class="bn-av"><svg class="i" id="bnIcon"><use href="#i-user"/></svg><img id="bnImg" alt="" referrerpolicy="no-referrer" hidden></span><span id="bnProfLbl">Profil</span></a>
 </nav>
 <script src="script.js"></script>
 </body>

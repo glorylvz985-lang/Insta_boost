@@ -104,7 +104,7 @@ function openSheet(id) {
 }
 function closeSheet() { $('sheet').hidden = true; document.body.classList.remove('lock'); disarm(); }
 $('sheet').addEventListener('click', e => { if (e.target.closest('[data-close]')) closeSheet(); });
-document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeSheet(); closeMenu(); } });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSheet(); });
 $('qtyQuick').addEventListener('click', e => { const b = e.target.closest('.qchip'); if (b) { $('quantity').value = b.dataset.q; disarm(); updatePrice(); } });
 $('quantity').addEventListener('input', () => { disarm(); updatePrice(); });
 $('orderForm').addEventListener('submit', async e => {
@@ -131,20 +131,18 @@ $('orderForm').addEventListener('submit', async e => {
 
 /* ---------- Portefeuille, profil et commandes ---------- */
 const dfmt = t => new Date(t).toLocaleString('fr-FR', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
-function closeMenu() { $('avMenu').hidden = true; $('avBtn').setAttribute('aria-expanded', 'false'); }
 function renderAccount(m) {
   const g = m.google, st = m.stats || { count: 0, spent: 0, active: 0 };
   $('gUser').hidden = !g; $('gOff').hidden = !!g;
-  $('loginPill').hidden = !!g; $('avBtn').hidden = !g;
   $('pBalance').textContent = fc(m.balance); $('pCode').textContent = m.code;
   $('pOrders').textContent = nb(st.count); $('pSpent').textContent = fc(st.spent); $('pActive').textContent = st.active;
   if (g) {
     const nm = g.name || g.email;
-    $('gName').textContent = nm; $('gMail').textContent = g.email; $('mpName').textContent = nm; $('mpMail').textContent = g.email;
-    $('gPic').hidden = !g.picture; $('avImg').hidden = !g.picture; $('avLetter').hidden = !!g.picture;
-    if (g.picture) { $('gPic').src = g.picture; $('avImg').src = g.picture; } else $('avLetter').textContent = nm[0].toUpperCase();
+    $('gName').textContent = nm; $('gMail').textContent = g.email; $('bnProfLbl').textContent = nm.split(' ')[0];
+    $('gPic').hidden = !g.picture; $('bnImg').hidden = !g.picture; $('bnIcon').hidden = !!g.picture;
+    if (g.picture) { $('gPic').src = g.picture; $('bnImg').src = g.picture; }
     $('gSince').textContent = g.since ? 'Membre depuis le ' + new Date(g.since).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
-  } else closeMenu();
+  } else { $('bnProfLbl').textContent = 'Profil'; $('bnImg').hidden = true; $('bnIcon').hidden = false; }
   const linked = !!g && m.email === g.email;
   $('emailForm').hidden = linked; $('stepEmail').hidden = linked;
   if (linked) { $('emailMsg').className = 'form-msg ok'; $('emailMsg').textContent = `Paiement lié à ton compte Google. Sur la page de paiement, utilise cet e-mail : ${g.email}`; }
@@ -157,7 +155,7 @@ function renderMe(m, quiet) {
   const prev = me.balance; me = { ...me, ...m };
   if (!quiet && m.balance > prev && prev !== undefined && me._seen) toast(`Paiement reçu : +${fc(m.balance - prev)}`);
   me._seen = true;
-  $('chipBalance').textContent = fc(m.balance); $('shBal').textContent = fc(m.balance);
+  $('bnBal').textContent = fc(m.balance); $('shBal').textContent = fc(m.balance);
   $('minDep').textContent = new Intl.NumberFormat('fr-FR').format(m.minDeposit || 3000).replace(/[\u202f\u00a0]/g, ' ');
   $('payBtn').textContent = `Payer · min. ${fc(m.minDeposit || 3000)}`;
   $('payBtn').href = m.payUrl || '#';
@@ -204,9 +202,16 @@ function initGoogle() {
   if (gReady) return;
   if (!window.google || !google.accounts) return setTimeout(initGoogle, 300);
   gReady = true;
-  // Mode redirection : fiable sur téléphone (pas de fenêtre bloquée). Google renvoie vers /api/google-redirect.
-  google.accounts.id.initialize({ client_id: GOOGLE_CLIENT_ID, ux_mode: 'redirect', login_uri: location.origin + '/api/google-redirect' });
+  // Mode fenêtre (popup) : pas d'URI de redirection à déclarer, seule l'adresse du site compte.
+  google.accounts.id.initialize({ client_id: GOOGLE_CLIENT_ID, callback: onGoogle });
   google.accounts.id.renderButton($('gBtn'), { theme: 'outline', size: 'large', shape: 'pill', text: 'continue_with', locale: 'fr', width: 260 });
+}
+async function onGoogle(resp) {
+  const msg = $('gMsg'); msg.className = 'form-msg'; msg.textContent = 'Connexion en cours…';
+  try {
+    const r = await post('/api/google-login', { credential: resp.credential });
+    msg.textContent = ''; toast(r.credited > 0 ? `Connecté. ${fc(r.credited)} ajoutés à ton solde.` : 'Connecté avec Google.'); loadMe(true);
+  } catch (e) { msg.className = 'form-msg err'; msg.textContent = e.message; }
 }
 async function claimTicket() {
   if (/[?&]gerr=1/.test(location.search)) { history.replaceState(null, '', location.pathname + '#compte'); toast('Connexion Google impossible. Réessaie.'); }
@@ -219,11 +224,9 @@ async function logout() {
   try { await post('/api/logout'); } catch {}
   if (window.google && google.accounts) google.accounts.id.disableAutoSelect();
   me = { balance: 0, email: '', payUrl: '#', minDeposit: 3000 }; $('gMsg').textContent = ''; $('emailMsg').textContent = ''; $('email').value = '';
-  closeMenu(); await loadMe(true); toast('Tu es déconnecté.');
+  await loadMe(true); toast('Tu es déconnecté.');
 }
-$('gOut').addEventListener('click', logout); $('mpOut').addEventListener('click', logout);
-$('avBtn').addEventListener('click', e => { e.stopPropagation(); const o = $('avMenu').hidden; $('avMenu').hidden = !o; $('avBtn').setAttribute('aria-expanded', String(o)); });
-document.addEventListener('click', e => { if (!e.target.closest('.profile-wrap')) closeMenu(); else if (e.target.closest('#avMenu a')) closeMenu(); });
+$('gOut').addEventListener('click', logout);
 
 /* ---------- Initialisation ---------- */
 async function init() {
@@ -245,8 +248,6 @@ $('cards').addEventListener('click', e => {
   const buy = e.target.closest('.buy'); if (buy) return openSheet(buy.dataset.id);
   const all = e.target.closest('[data-all]'); if (all) { catPlat = all.dataset.all; catKind = 'all'; renderCatalog(true); $('services').scrollIntoView({ behavior: 'smooth' }); }
 });
-$('menuBtn').addEventListener('click', () => { const open = $('nav').classList.toggle('open'); $('menuBtn').setAttribute('aria-expanded', open); });
-document.querySelectorAll('#nav a').forEach(a => a.addEventListener('click', () => $('nav').classList.remove('open')));
 $('year').textContent = new Date().getFullYear();
 
 /* ---------- Animations au défilement ---------- */
@@ -257,8 +258,15 @@ $('year').textContent = new Date().getFullYear();
   const io = new IntersectionObserver(es => es.forEach(en => { if (en.isIntersecting) { en.target.classList.add('in'); io.unobserve(en.target); } }), { threshold: 0.06, rootMargin: '0px 0px -6% 0px' });
   els.forEach(el => io.observe(el));
   setTimeout(() => els.forEach(el => el.classList.add('in')), 3000);   // filet de sécurité
-  const bar = document.querySelector('.topbar');
-  const onScroll = () => bar.classList.toggle('scrolled', window.scrollY > 8);
+  // met en avant l'onglet de la barre du bas selon la section visible
+  const links = [...document.querySelectorAll('.bottom-nav a[data-s]')];
+  const ids = ['top', 'services', 'orders', 'compte', 'paiement', 'how'];
+  const onScroll = () => {
+    const y = innerHeight * 0.4; let cur = 'top';
+    ids.forEach(id => { const el = $(id); if (!el) return; const t = el.getBoundingClientRect().top;
+      if (t <= y && (id !== 'paiement' || t > $('compte').getBoundingClientRect().top + 40)) cur = id; });
+    links.forEach(a => a.classList.toggle('on', a.dataset.s === cur));
+  };
   addEventListener('scroll', onScroll, { passive: true }); onScroll();
 })();
 init(); initGoogle();
