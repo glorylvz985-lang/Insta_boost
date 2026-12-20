@@ -13,7 +13,7 @@ const icon = (p, cls = 'ico') => {
 };
 
 let services = [], catPlat = 'all', catKind = 'all', catLimit = 24, sel = null;
-let armed = false, armTimer, me = { balance: 0, email: '', payUrl: '#', minDeposit: 3000 }, pollTimer, pollUntil = 0;
+let armed = false, armTimer, me = { balance: 0, email: '', payUrl: '#', minDeposit: 2000 }, pollTimer, pollUntil = 0;
 
 async function call(url, opts) {
   const r = await fetch(url, opts);
@@ -146,8 +146,8 @@ function renderMe(m, quiet) {
   if (!quiet && m.balance > prev && prev !== undefined && me._seen) toast(`Paiement reçu : +${fc(m.balance - prev)}`);
   me._seen = true;
   $('bnBal').textContent = fc(m.balance); $('tbBal').textContent = fc(m.balance); $('homeBal').textContent = fc(m.balance); $('bigBal').textContent = fc(m.balance); $('shBal').textContent = fc(m.balance);
-  $('minDep').textContent = new Intl.NumberFormat('fr-FR').format(m.minDeposit || 3000).replace(/[\u202f\u00a0]/g, ' ');
-  $('payBtn').textContent = `Payer · min. ${fc(m.minDeposit || 3000)}`;
+  $('minDep').textContent = new Intl.NumberFormat('fr-FR').format(m.minDeposit || 2000).replace(/[\u202f\u00a0]/g, ' ');
+  $('payBtn').textContent = `Payer · min. ${fc(m.minDeposit || 2000)}`;
   $('payBtn').href = m.payUrl || '#';
   $('payBtn').classList.toggle('off', !m.email);
   renderAccount(m);
@@ -228,7 +228,7 @@ async function claimTicket() {
 async function logout() {
   try { await post('/api/logout'); } catch {}
   if (window.google && google.accounts) google.accounts.id.disableAutoSelect();
-  me = { balance: 0, email: '', payUrl: '#', minDeposit: 3000 }; $('gMsg').textContent = ''; $('emailMsg').textContent = ''; $('email').value = '';
+  me = { balance: 0, email: '', payUrl: '#', minDeposit: 2000 }; $('gMsg').textContent = ''; $('emailMsg').textContent = ''; $('email').value = '';
   await loadMe(true); toast('Tu es déconnecté.');
 }
 $('gOut').addEventListener('click', logout);
@@ -261,7 +261,7 @@ $('year').textContent = new Date().getFullYear();
   if (!('IntersectionObserver' in window)) { els.forEach(el => el.classList.add('in')); return; }
   const io = new IntersectionObserver(es => es.forEach(en => { if (en.isIntersecting) { en.target.classList.add('in'); io.unobserve(en.target); } }), { threshold: 0.06, rootMargin: '0px 0px -6% 0px' });
   els.forEach(el => io.observe(el));
-  setTimeout(() => els.forEach(el => el.classList.add('in')), 3000);   // filet de sécurité
+  setTimeout(() => els.forEach(el => el.classList.add('in')), 2000);   // filet de sécurité
 })();
 /* ---------- Onglets ---------- */
 const TAB_OF = { top: 'home', services: 'home', orders: 'orders', paiement: 'solde', compte: 'profil', how: 'profil', faq: 'profil' };
@@ -341,7 +341,7 @@ const WA_NUM = '17096012263', ADMIN_MAIL = 'glorylvz985@gmail.com';
       return o.length ? 'Tes dernières commandes :\n' + o.map(x => `n° ${x.id} · ${x.service} → ${x.statusFr || x.status}`).join('\n') + '\n\nLe statut se met à jour avec « Actualiser » dans Commandes.'
         : 'Je ne trouve aucune commande. Si tu as déjà commandé, connecte-toi avec Google (onglet Profil) pour retrouver tes commandes.';
     }],
-    ['Comment recharger mon solde ?', () => `Va dans « Solde », enregistre ton e-mail, appuie sur « Payer » (minimum ${fc(me.minDeposit || 3000)}) et paie avec le même e-mail. Ton solde est crédité automatiquement, en général en moins d’une minute.`],
+    ['Comment recharger mon solde ?', () => `Va dans « Solde », enregistre ton e-mail, appuie sur « Payer » (minimum ${fc(me.minDeposit || 2000)}) et paie avec le même e-mail. Ton solde est crédité automatiquement, en général en moins d’une minute.`],
     ['J’ai payé mais mon solde n’a pas changé', () => 'Vérifie que tu as payé avec exactement le même e-mail enregistré dans « Solde », attends 1 à 2 minutes puis rouvre le site. Si rien ne change, écris-nous sur WhatsApp avec ton e-mail et la preuve de paiement.'],
     ['Quel lien dois-je envoyer ?', () => 'Le lien public de ton profil ou de ta publication (https://…). Le compte doit être public. Ne donne jamais ton mot de passe.'],
     ['Ma commande a échoué', () => 'Si le fournisseur refuse la commande, ton solde est remboursé automatiquement. Tu peux alors réessayer ou choisir un autre service.'],
