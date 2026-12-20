@@ -1,8 +1,8 @@
-// INSTA BOOST — fonction Vercel.
+// INSTA BOOST — fonction Vercel. La clé du panel vient des variables d'environnement Vercel.
 const crypto = require('crypto');
 
 const PANEL_URL = process.env.PANEL_URL || 'https://josmanboost.com/api/public/v2';
-const PANEL_KEY = process.env.PANEL_KEY || 'jb_live_36fc7a3a388c24c1fe4f33028484ff303cd0b1fd';
+const PANEL_KEY = process.env.PANEL_KEY;
 const RATE = Number(process.env.RATE_TO_FC || 2800);
 const MARKUP = Number(process.env.MARKUP || 1.5);
 const ADMIN_TOKEN = process.env.ADMIN_TOKEN || '';
@@ -85,12 +85,14 @@ async function listOrders(sid) {
 module.exports = async (req, res) => {
   try {
     const path = new URL(req.url, 'http://x').pathname.replace(/\/+$/, '');
+    // Catalogue : public, mis en cache par le CDN (aucun cookie)
     if (req.method === 'GET' && path === '/api/services') {
       return send(res, 200, await getServices(), { 'Cache-Control': 'public, s-maxage=300, stale-while-revalidate=600' });
     }
     if (req.method === 'GET' && path === '/api/status') {
       return send(res, 200, { keyConfigured: !!PANEL_KEY, storage: STORAGE, adminConfigured: ADMIN_TOKEN.length >= 16 });
     }
+    // Crédit manuel (en attendant le paiement automatique) — protégé par ADMIN_TOKEN
     if (req.method === 'POST' && path === '/api/admin/credit') {
       const { token, code, amount } = await readJSON(req);
       const ok = ADMIN_TOKEN.length >= 16 && typeof token === 'string' && token.length === ADMIN_TOKEN.length &&
@@ -126,7 +128,7 @@ module.exports = async (req, res) => {
       if (!(qty >= svc.min && qty <= svc.max)) return send(res, 400, { error: `Quantité entre ${svc.min} et ${svc.max}.` }, H);
       const price = round50(svc.per1000 * qty / 1000);
 
-      const left = await redis('DECRBY', 'w:' + s.sid, price);
+      const left = await redis('DECRBY', 'w:' + s.sid, price);      // débit atomique avant l'appel
       if (left < 0) { await redis('INCRBY', 'w:' + s.sid, price); return send(res, 402, { error: 'Solde insuffisant. Ajoute du solde pour continuer.' }, H); }
       try {
         const r = await panel({ action: 'add', service: svc.id, link, quantity: qty });
@@ -134,7 +136,7 @@ module.exports = async (req, res) => {
         await redis('HSET', 'o:' + s.sid, String(o.id), JSON.stringify(o));
         return send(res, 200, { order: r.order, balance: left }, H);
       } catch (e) {
-        await redis('INCRBY', 'w:' + s.sid, price);
+        await redis('INCRBY', 'w:' + s.sid, price);                  // remboursement
         return send(res, 502, { error: 'Commande refusée par le fournisseur : ' + e.message }, H);
       }
     }
