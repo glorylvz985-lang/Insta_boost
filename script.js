@@ -158,12 +158,26 @@ function renderMe(m, quiet) {
   if (m.email && document.activeElement !== $('email')) $('email').value = m.email;
   if (m.email && !$('emailMsg').textContent) { $('emailMsg').className = 'form-msg ok'; $('emailMsg').textContent = 'E-mail enregistré. Paie avec cette adresse.'; }
   if (m.ordersEnabled === false) { $('orderBtn').disabled = true; $('orderMsg').className = 'form-msg'; $('orderMsg').innerHTML = '<span class="notice">Les commandes ouvrent très bientôt. Tu peux déjà consulter les tarifs.</span>'; }
+  if (m.ordersEnabled === false) diag();
   if (m.ordersEnabled === false && !$('emailMsg').textContent) { $('emailMsg').className = 'form-msg err'; $('emailMsg').textContent = 'Le paiement et la connexion s’activent dès que le stockage du site est configuré.'; }
   const cls = s => /Terminée/.test(s) ? 'done' : /Annul|Rembours/.test(s) ? 'bad' : '';
   $('ordersBody').innerHTML = m.orders.length ? m.orders.map(o =>
     `<tr><td>#${esc(o.id)}</td><td><div class="ord"><div class="t">${esc(o.service)}<span class="link">${esc(o.link)}</span></div></div></td><td class="num">${nb(o.quantity)}</td><td class="num">${fc(o.price)}</td><td><span class="badge ${cls(o.statusFr)}">${esc(o.statusFr)}</span></td></tr>`
   ).join('') : '<tr><td colspan="5" class="empty">Aucune commande pour le moment. <a class="lnk" href="#services">Commander</a></td></tr>';
   $('bnDot').hidden = !(m.stats && m.stats.active > 0);
+}
+let diagDone = false;
+async function diag() {   // explique pourquoi le serveur dit « pas activé »
+  if (diagDone) return; diagDone = true;
+  const el = $('diagMsg'); let t;
+  try {
+    const st = await call('/api/status');
+    if (st.envNames === undefined) t = 'Diagnostic : le fichier api/index.js du site n’est pas la dernière version. Renvoie-le sur GitHub puis attends le déploiement.';
+    else if (!st.storage) t = 'Diagnostic : base de données introuvable. Variables vues par le serveur : ' + (st.envNames.length ? st.envNames.join(', ') : 'aucune') + '.';
+    else if (!st.storageOk) t = 'Diagnostic : base trouvée mais refusée : ' + (st.storageError || 'erreur inconnue');
+    else t = 'Diagnostic : la base fonctionne. Recharge la page.';
+  } catch { t = 'Diagnostic : le serveur (/api) ne répond pas.'; }
+  el.className = 'form-msg diag'; el.textContent = t; el.hidden = false;
 }
 const loadMe = quiet => call('/api/me').then(m => renderMe(m, quiet)).catch(() => {});
 function startPolling() {   // après un clic sur « Payer » : on surveille le solde pendant 10 minutes
@@ -268,4 +282,18 @@ document.addEventListener('click', e => {
   e.preventDefault(); showTab(TAB_OF[id], a.dataset.t === 'cmd');
 });
 showTab(TAB_OF[location.hash.slice(1)] || 'home');
+/* ---------- Application installable (PWA) ---------- */
+if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
+const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+let installEvt = null;
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; if (!standalone) $('installCard').hidden = false; });
+addEventListener('appinstalled', () => { installEvt = null; $('installCard').hidden = true; toast('INSTA BOOST est installé.'); });
+$('installBtn').addEventListener('click', async () => {
+  if (!installEvt) return;
+  installEvt.prompt(); await installEvt.userChoice.catch(() => {}); installEvt = null; $('installCard').hidden = true;
+});
+if (/iphone|ipad|ipod/i.test(navigator.userAgent) && !standalone) {   // iPhone : pas de bouton automatique
+  $('installCard').hidden = false; $('installBtn').hidden = true;
+  $('installTxt').textContent = 'Dans Safari, touche le bouton Partager, puis « Sur l’écran d’accueil ».';
+}
 init(); initGoogle();

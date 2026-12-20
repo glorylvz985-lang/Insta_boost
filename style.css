@@ -191,3 +191,13 @@ footer.in-page{margin-top:40px;padding:26px 0 0;border-top:1px solid var(--line)
 .bn-main{justify-content:center!important}.bn-main em{margin-top:-30px;width:60px;height:60px}
 body{padding-bottom:calc(var(--nav-h) + 56px + env(safe-area-inset-bottom,0px))}
 .toast{bottom:calc(var(--nav-h) + 52px + env(safe-area-inset-bottom,0px))}
+
+/* logo principal */
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.brandbar{display:block;margin:4px 0 16px}
+.logo-main{display:block;width:100%;max-width:540px;height:auto;margin:0 auto;border-radius:26px;box-shadow:0 18px 40px rgba(10,31,69,.35);aspect-ratio:800/556;object-fit:cover}
+/* installation de l'application */
+.install{display:flex;align-items:center;gap:14px;padding:16px 18px;margin-top:18px}
+.install img{border-radius:14px;flex:none}.install>div{flex:1;min-width:0}.install b{display:block}.install small{display:block;color:var(--muted);font-size:12.5px;line-height:1.45;margin-top:2px}
+.install .cta-btn{padding:11px 18px;flex:none}
+@media(max-width:480px){.install{flex-wrap:wrap}.install .cta-btn{width:100%}}

@@ -3,7 +3,16 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#ffffff">
+  <meta name="theme-color" content="#0a1f45">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="INSTA BOOST">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta property="og:title" content="INSTA BOOST — Services réseaux sociaux en FC">
+  <meta property="og:image" content="logo-banner.jpg">
   <meta name="description" content="INSTA BOOST : services de croissance pour réseaux sociaux, payables en francs congolais. Commande en quelques clics.">
   <title>INSTA BOOST — Services réseaux sociaux en FC</title>
   <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -29,8 +38,8 @@
   <!-- ACCUEIL : uniquement la commande -->
   <section class="tab" id="services" data-tab="home">
     <div class="brandbar">
-      <span class="brand-mark">IB</span>
-      <div><h1>INSTA <b>BOOST</b></h1><small>Services réseaux sociaux · payés en FC</small></div>
+      <h1 class="sr-only">INSTA BOOST</h1>
+      <img class="logo-main" src="logo-banner.jpg" width="800" height="556" alt="INSTA BOOST by Lunia TsL Groupe : développez votre présence sur les réseaux sociaux">
     </div>
     <div class="balance-card">
       <div><small>Mon solde</small><b id="homeBal">0 FC</b></div>
@@ -103,6 +112,13 @@
         <div class="p-links"><a class="ghost-btn small" href="#services">Nouvelle commande</a><a class="ghost-btn small" href="#orders">Mes commandes</a><button type="button" class="ghost-btn small danger" id="gOut">Déconnexion</button></div>
       </div>
       <p class="form-msg" id="gMsg" role="status"></p>
+      <p class="form-msg diag" id="diagMsg" role="status" hidden></p>
+    </div>
+
+    <div class="card install" id="installCard" hidden>
+      <img src="icon-192.png" width="56" height="56" alt="">
+      <div><b>Installer INSTA BOOST</b><small id="installTxt">Ouvre le site comme une application, depuis l’écran d’accueil de ton téléphone.</small></div>
+      <button type="button" class="cta-btn" id="installBtn">Installer</button>
     </div>
 
     <div class="section-heading sub"><div><span class="eyebrow">SIMPLE ET TRANSPARENT</span><h2>Comment ça marche ?</h2></div></div>
