@@ -56,7 +56,11 @@
       <img src="/icon-192.png" width="40" height="40" alt="" onerror="this.onerror=null;this.src='/favicon-32.png'">
       <span>INSTA <b>BOOST</b></span>
     </a>
-    <button type="button" class="tb-menu" id="menuBtn" aria-label="Ouvrir le menu" aria-expanded="false" aria-controls="menuPanel"><i></i><i></i><i></i></button>
+    <div class="tb-right">
+      <a class="tb-plus" href="#paiement" aria-label="Recharger mon solde"><svg class="i"><use href="#i-plus"/></svg></a>
+      <a class="tb-bal" href="#paiement" aria-label="Mon solde"><svg class="i"><use href="#i-wallet"/></svg><b id="tbBal">0 FC</b></a>
+      <button type="button" class="tb-menu" id="menuBtn" aria-label="Ouvrir le menu" aria-expanded="false" aria-controls="menuPanel"><i></i><i></i><i></i></button>
+    </div>
   </div>
   <nav class="tb-panel" id="menuPanel" aria-label="Menu" hidden>
     <a href="#top"><svg class="i"><use href="#i-home"/></svg>Accueil</a>

@@ -145,7 +145,7 @@ function renderMe(m, quiet) {
   const prev = me.balance; me = { ...me, ...m };
   if (!quiet && m.balance > prev && prev !== undefined && me._seen) toast(`Paiement reçu : +${fc(m.balance - prev)}`);
   me._seen = true;
-  $('bnBal').textContent = fc(m.balance); $('homeBal').textContent = fc(m.balance); $('bigBal').textContent = fc(m.balance); $('shBal').textContent = fc(m.balance);
+  $('bnBal').textContent = fc(m.balance); $('tbBal').textContent = fc(m.balance); $('homeBal').textContent = fc(m.balance); $('bigBal').textContent = fc(m.balance); $('shBal').textContent = fc(m.balance);
   $('minDep').textContent = new Intl.NumberFormat('fr-FR').format(m.minDeposit || 3000).replace(/[\u202f\u00a0]/g, ' ');
   $('payBtn').textContent = `Payer · min. ${fc(m.minDeposit || 3000)}`;
   $('payBtn').href = m.payUrl || '#';

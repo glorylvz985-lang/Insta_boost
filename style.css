@@ -220,3 +220,13 @@ body{padding-bottom:calc(var(--nav-h) + 56px + env(safe-area-inset-bottom,0px))}
 .tb-panel .i{width:20px;height:20px;flex:none}
 .tb-bg{position:fixed;inset:0;z-index:44;background:rgba(20,18,43,.28)}.tb-bg[hidden]{display:none}
 main{padding-top:14px}
+
+/* boutons de l'en-tête : recharge (+) et solde */
+.tb-right{display:flex;align-items:center;gap:8px;flex:none}
+.tb-plus{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:var(--cta);color:#fff;box-shadow:0 6px 14px rgba(240,69,122,.35);text-decoration:none}
+.tb-plus .i{width:20px;height:20px;stroke:#fff;stroke-width:2.6}
+.tb-bal{height:40px;padding:0 12px;border-radius:12px;display:flex;align-items:center;gap:7px;background:var(--brand);color:#fff;font-weight:800;font-size:13.5px;text-decoration:none;white-space:nowrap;box-shadow:0 6px 14px rgba(108,71,255,.3)}
+.tb-bal .i{width:17px;height:17px;stroke:#fff}
+.tb-menu{width:40px;height:40px;border:0;background:transparent}
+.tb-menu[aria-expanded=true] i:nth-child(1){transform:translateY(7.5px) rotate(45deg)}
+@media(max-width:380px){.tb-brand span{font-size:15px}.tb-bal{padding:0 9px;font-size:12.5px}.tb-right{gap:6px}}
