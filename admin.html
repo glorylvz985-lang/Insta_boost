@@ -4,42 +4,63 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<title>INSTA BOOST — Mes bénéfices</title>
+<title>INSTA BOOST — Administration</title>
 <style>
-:root{--bg:#f7f8fb;--card:#fff;--text:#0f172a;--muted:#5b667a;--line:#e5e9f0;--brand:#4f46e5;--soft:#eef2ff;--ok:#047857;--okbg:#ecfdf5;--bad:#b91c1c}
+:root{--bg:#f7f8fb;--card:#fff;--text:#0f172a;--muted:#5b667a;--line:#e5e9f0;--brand:#4f46e5;--soft:#eef2ff;--ok:#047857;--bad:#b91c1c}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
-.wrap{max-width:1100px;margin:auto;padding:20px 16px 60px}h1{font-size:24px;margin:0 0 4px}.muted{color:var(--muted)}
+.wrap{max-width:1100px;margin:auto;padding:20px 16px 60px}h1{font-size:24px;margin:0 0 4px}h2{margin:0 0 4px;font-size:18px}.muted{color:var(--muted)}
 .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-top:16px}
 input,select,button{font:inherit;padding:10px 12px;border:1px solid #d3dae6;border-radius:9px;background:#fff;color:var(--text)}
-button{background:var(--brand);color:#fff;border-color:var(--brand);font-weight:600;cursor:pointer}
+button{background:var(--brand);color:#fff;border-color:var(--brand);font-weight:600;cursor:pointer}button.alt{background:#fff;color:var(--text);border-color:#d3dae6}button.red{background:#fff;color:var(--bad);border-color:#f3c4c4}button.sm{padding:6px 10px;font-size:12px}
 .row{display:flex;gap:12px;flex-wrap:wrap;align-items:end}.row label{display:grid;gap:5px;font-size:12px;font-weight:600;color:var(--muted)}
 .chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}.chip{background:#fff;color:var(--muted);border:1px solid var(--line);border-radius:20px;padding:6px 13px;font-weight:600;font-size:13px}.chip[aria-pressed=true]{background:var(--brand);color:#fff;border-color:var(--brand)}
-.sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-top:16px}.sum div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px}.sum small{color:var(--muted);display:block}.sum b{font-size:19px}
-.tw{overflow-x:auto;margin-top:16px;border:1px solid var(--line);border-radius:12px;background:#fff}table{width:100%;border-collapse:collapse;min-width:0}
+.sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-top:16px}.sum div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px}.sum small{color:var(--muted);display:block}.sum b{font-size:20px}
+.live{display:inline-block;width:9px;height:9px;border-radius:50%;background:#10b981;margin-right:6px;box-shadow:0 0 0 0 rgba(16,185,129,.6);animation:p 1.6s infinite}@keyframes p{70%{box-shadow:0 0 0 8px rgba(16,185,129,0)}100%{box-shadow:0 0 0 0 rgba(16,185,129,0)}}
+.tw{overflow-x:auto;margin-top:16px;border:1px solid var(--line);border-radius:12px;background:#fff}table{width:100%;border-collapse:collapse}
 th{font-size:11px;text-transform:uppercase;letter-spacing:.6px;color:var(--muted);text-align:right;padding:11px 12px;background:#fafbfc;border-bottom:1px solid var(--line);cursor:pointer;white-space:nowrap}th:first-child,td:first-child{text-align:left}
-td{padding:10px 10px;border-bottom:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums;vertical-align:top}td:first-child{max-width:380px}
-.gain{color:var(--ok);font-weight:700}.loss{color:var(--bad);font-weight:700}.pf{font-size:11px;color:var(--muted)}
-#msg{color:var(--bad);margin-top:8px}.hide{display:none}
+td{padding:10px;border-bottom:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums;vertical-align:top}td:first-child{max-width:380px}
+.gain{color:var(--ok);font-weight:700}.loss{color:var(--bad);font-weight:700}.pf{font-size:11px;color:var(--muted)}.act{display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap}
+#msg,.err{color:var(--bad)}.hide{display:none}
 </style>
 </head>
 <body>
 <div class="wrap">
-  <h1>Mes bénéfices</h1>
-  <p class="muted">Page privée. Pour chaque produit : ce que te coûte le panel, ton prix de vente et ce que tu gagnes.</p>
+  <h1>Administration</h1>
+  <p class="muted">Page privée. Connecté avec le compte Google administrateur, tu entres directement ; sinon utilise le mot de passe admin.</p>
 
   <form class="card row" id="login">
     <label>Mot de passe admin<input id="pwd" type="password" autocomplete="current-password" placeholder="Ton mot de passe"></label>
-    <button type="submit">Voir mes bénéfices</button>
+    <button type="submit">Entrer</button>
     <span id="msg"></span>
   </form>
 
   <div id="app" class="hide">
+    <div class="card">
+      <h2><span class="live"></span>Utilisateurs en temps réel</h2>
+      <p class="muted" style="margin:0">Mise à jour toutes les 10 secondes. « En ligne » = actif sur le site dans les 2 dernières minutes.</p>
+      <div class="sum" id="stats"></div>
+    </div>
+
+    <div class="card">
+      <h2>Panels SMM</h2>
+      <p class="muted" style="margin:0 0 12px">Ajoute d’autres panels : leurs services apparaissent dans le catalogue, avec ton taux et ta marge. Un changement peut prendre jusqu’à 5 minutes pour apparaître chez les clients.</p>
+      <div class="tw" style="margin-top:0"><table><thead><tr><th style="cursor:default">Panel</th><th style="cursor:default">Taux (1 unité = … FC)</th><th style="cursor:default">Marge</th><th style="cursor:default">Actions</th></tr></thead><tbody id="panBody"></tbody></table></div>
+      <form class="row" id="panForm" style="margin-top:14px">
+        <label>Nom<input id="pn" placeholder="ex : Panel 2" style="width:140px" required></label>
+        <label>Adresse de l’API (https)<input id="pu" placeholder="https://monpanel.com/api/v2" style="min-width:250px" required></label>
+        <label>Clé API<input id="pk" type="password" autocomplete="off" style="width:170px" required></label>
+        <label>Taux : 1 unité = … FC<input id="pr" type="number" min="1" step="1" value="2800" style="width:110px" required></label>
+        <label>Marge % (vide = réglage du site)<input id="pm" type="number" min="0" step="5" style="width:130px"></label>
+        <button type="submit">Ajouter ce panel</button><span id="panMsg" class="muted"></span>
+      </form>
+    </div>
+
     <div class="card row">
       <label>Taux : 1 $ = … FC<input id="rate" type="number" min="1" step="10" style="width:120px"></label>
       <label>Ma marge sur le coût (%)<input id="margin" type="number" min="0" step="5" style="width:130px"></label>
       <label>Quantité vendue<input id="qty" type="number" min="1" step="100" value="1000" style="width:120px"></label>
       <label>Rechercher<input id="q" type="search" placeholder="ex : membres telegram" style="min-width:200px"></label>
-      <button type="button" id="reset" style="background:#fff;color:var(--text);border-color:#d3dae6">Revenir aux réglages du site</button>
+      <button type="button" id="reset" class="alt">Revenir aux réglages du site</button>
     </div>
     <p class="muted" id="hint" style="margin:10px 2px 0"></p>
     <div class="chips" id="chips"></div>
@@ -47,8 +68,9 @@ td{padding:10px 10px;border-bottom:1px solid var(--line);text-align:right;font-v
     <div class="tw"><table><thead><tr>
       <th data-k="name">Produit et coût</th><th data-k="price">Prix de vente</th><th data-k="profit">Tu gagnes</th>
     </tr></thead><tbody id="body"></tbody></table></div>
+
     <div class="card" id="payCard">
-      <h2 style="margin:0 0 4px;font-size:18px">Paiements Chariow</h2>
+      <h2>Paiements Chariow</h2>
       <p class="muted" style="margin:0 0 12px">Les paiements reçus sont crédités automatiquement. Voici les derniers événements.</p>
       <div class="row">
         <label>Secret de signature Chariow (whsec_…)<input id="secret" type="password" placeholder="whsec_..." style="min-width:260px" autocomplete="off"></label>
@@ -56,10 +78,10 @@ td{padding:10px 10px;border-bottom:1px solid var(--line);text-align:right;font-v
         <span id="secretMsg" class="muted"></span>
       </div>
       <p class="muted" style="margin:10px 0 0">Adresse à mettre dans Chariow (Automatisations, Pulses) : <b id="hookUrl"></b></p>
-      <div class="tw" style="margin-top:12px"><table><thead><tr><th style="cursor:default">Quand et qui</th><th style="cursor:default">Montant lu</th><th style="cursor:default">Résultat</th></tr></thead><tbody id="payBody"><tr><td colspan="3" class="muted" style="text-align:center">Aucun paiement reçu pour l’instant.</td></tr></tbody></table></div>
+      <div class="tw" style="margin-top:12px"><table><thead><tr><th style="cursor:default">Quand et qui</th><th style="cursor:default">Montant lu</th><th style="cursor:default">Résultat</th></tr></thead><tbody id="payBody"></tbody></table></div>
       <details style="margin-top:10px"><summary class="muted" style="cursor:pointer">Voir le dernier message brut reçu (pour vérification)</summary><pre id="rawLast" style="white-space:pre-wrap;word-break:break-all;font-size:11px;background:#f4f6fb;padding:10px;border-radius:8px"></pre></details>
     </div>
-    <p class="muted" style="margin-top:12px">Coût et prix sont pour la quantité choisie. Pour appliquer une marge au site : dans <b>api/index.js</b>, change la valeur de <b>1.5</b> sur la ligne <b>const MARKUP</b> (1.5 = +50 %, 2 = +100 %).</p>
+    <p class="muted" style="margin-top:12px">Coût et prix sont pour la quantité choisie. La marge du site se règle dans <b>api/index.js</b> (ligne <b>const MARKUP</b>) ou, pour un panel ajouté, dans son champ « Marge ».</p>
   </div>
 </div>
 <script>
@@ -68,20 +90,49 @@ const fc = n => new Intl.NumberFormat('fr-FR').format(Math.round(n)).replace(/[\
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const NAMES = {instagram:'Instagram',tiktok:'TikTok',facebook:'Facebook',youtube:'YouTube',telegram:'Telegram',twitter:'X / Twitter',whatsapp:'WhatsApp',spotify:'Spotify',snapchat:'Snapchat',linkedin:'LinkedIn',twitch:'Twitch',threads:'Threads',pinterest:'Pinterest',soundcloud:'SoundCloud',other:'Autres'};
 let token = '', data = null, filter = 'all', sortK = 'profit', sortDir = -1;
+const post = async (url, body) => { const r = await fetch(url, {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({token, ...body})}); const d = await r.json(); if (!r.ok) throw new Error(d.error || 'Erreur'); return d; };
 
-$('login').addEventListener('submit', async e => {
-  e.preventDefault(); $('msg').textContent = 'Chargement…';
+async function enter(pw, quiet) {
+  token = pw;
+  try { data = await post('/api/admin/profits', {}); }
+  catch (err) { if (!quiet) $('msg').textContent = err.message; return false; }
+  $('msg').textContent = ''; $('login').classList.add('hide'); $('app').classList.remove('hide');
+  reset(); loadPay(); loadStats(); loadPanels(); setInterval(loadStats, 10000); return true;
+}
+$('login').addEventListener('submit', e => { e.preventDefault(); $('msg').textContent = 'Chargement…'; enter($('pwd').value); });
+enter('', true);   // compte Google administrateur : entrée directe, sans mot de passe
+
+async function loadStats() {
   try {
-    const r = await fetch('/api/admin/profits', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({token: $('pwd').value})});
-    const d = await r.json(); if (!r.ok) throw new Error(d.error || 'Erreur');
-    data = d; $('msg').textContent = ''; token = $('pwd').value; loadPay(); $('login').classList.add('hide'); $('app').classList.remove('hide'); reset();
-  } catch (err) { $('msg').textContent = err.message; }
+    const d = await post('/api/admin/stats', {}), n = x => Number(x).toLocaleString('fr-FR');
+    $('stats').innerHTML = [['En ligne maintenant', n(d.online)], ['Visiteurs (total)', n(d.visitors)], ['Comptes Google', n(d.googleUsers)], ['Nouveaux aujourd’hui', n(d.newToday)], ['Commandes aujourd’hui', n(d.ordersToday)], ['Ventes aujourd’hui', fc(d.revenueToday)], ['Dépôts aujourd’hui', fc(d.depositsToday)]].map(([a, b]) => `<div><small>${a}</small><b>${b}</b></div>`).join('');
+  } catch (err) { $('stats').innerHTML = `<div class="err">${esc(err.message)}</div>`; }
+}
+
+/* ----- Panels ----- */
+const panelRow = p => `<tr><td>${esc(p.name)}${p.fixed ? ' <span class="pf">(principal)</span>' : ''}<div class="pf">${esc(p.url)} · clé ${esc(p.key)}</div></td><td>${esc(p.rate)}</td><td>${p.markup > 1 ? Math.round((p.markup - 1) * 100) + ' %' : 'réglage du site'}</td><td><div class="act"><button class="sm alt" data-a="test" data-id="${p.id}">Tester</button>${p.fixed ? '' : `<button class="sm alt" data-a="toggle" data-id="${p.id}" data-on="${p.enabled ? 1 : 0}">${p.enabled ? 'Désactiver' : 'Activer'}</button><button class="sm red" data-a="del" data-id="${p.id}">Supprimer</button>`}</div><div class="pf" id="t${p.id}"></div></td></tr>`;
+async function loadPanels(body) {
+  try { const d = await post('/api/admin/panels', body || {action: 'list'}); $('panBody').innerHTML = d.panels.map(panelRow).join(''); return true; }
+  catch (err) { $('panMsg').textContent = err.message; return false; }
+}
+$('panBody').addEventListener('click', async e => {
+  const b = e.target.closest('button'); if (!b) return; const id = Number(b.dataset.id);
+  if (b.dataset.a === 'test') { $('t' + id).textContent = 'Test…'; try { const d = await post('/api/admin/panels', {action: 'test', id}); $('t' + id).textContent = d.ok ? `✓ Connecté · solde ${d.balance} ${d.currency || ''}` : '✗ ' + d.error; } catch (err) { $('t' + id).textContent = err.message; } }
+  if (b.dataset.a === 'toggle') loadPanels({action: 'update', id, enabled: b.dataset.on !== '1'});
+  if (b.dataset.a === 'del' && confirm('Supprimer ce panel ? Ses services disparaissent du catalogue (les commandes déjà passées restent).')) loadPanels({action: 'delete', id});
 });
+$('panForm').addEventListener('submit', async e => {
+  e.preventDefault(); $('panMsg').textContent = '…';
+  const m = Number($('pm').value);
+  const ok = await loadPanels({action: 'add', name: $('pn').value, url: $('pu').value, key: $('pk').value, rate: Number($('pr').value), markup: m > 0 ? 1 + m / 100 : 0});
+  if (ok) { $('panMsg').textContent = 'Panel ajouté ✓'; $('pn').value = $('pu').value = $('pk').value = $('pm').value = ''; }
+});
+
+/* ----- Paiements ----- */
 $('hookUrl').textContent = location.origin + '/api/chariow';
 async function loadPay() {
   try {
-    const r = await fetch('/api/admin/payments', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({token})});
-    const d = await r.json(); if (!r.ok) throw new Error(d.error || 'Erreur');
+    const d = await post('/api/admin/payments', {});
     $('secretMsg').textContent = d.secretSet ? 'Secret enregistré ✓' : 'Secret pas encore enregistré';
     const when = t => new Date(t).toLocaleString('fr-FR');
     $('payBody').innerHTML = d.events.length ? d.events.map(e => `<tr><td>${esc(when(e.t))}<div class="pf">${esc(e.email || '—')}${e.saleId ? ' · ' + esc(e.saleId) : ''}</div></td><td>${e.amount ? fc(e.amount) + (e.currency ? ' ' + esc(e.currency) : '') : '—'}</td><td class="${e.status === 'crédité' ? 'gain' : (/refus|illisible|suspect|devise|absent/.test(e.status) ? 'loss' : '')}">${esc(e.status)}</td></tr>`).join('') : '<tr><td colspan="3" class="muted" style="text-align:center">Aucun paiement reçu pour l’instant.</td></tr>';
@@ -90,17 +141,17 @@ async function loadPay() {
 }
 $('saveSecret').addEventListener('click', async () => {
   $('secretMsg').textContent = '…';
-  try {
-    const r = await fetch('/api/admin/config', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({token, chariowSecret: $('secret').value})});
-    const d = await r.json(); if (!r.ok) throw new Error(d.error || 'Erreur');
-    $('secret').value = ''; loadPay();
-  } catch (err) { $('secretMsg').textContent = err.message; }
+  try { await post('/api/admin/config', {chariowSecret: $('secret').value}); $('secret').value = ''; loadPay(); }
+  catch (err) { $('secretMsg').textContent = err.message; }
 });
+
+/* ----- Bénéfices ----- */
 function reset() { $('rate').value = data.rate; $('margin').value = Math.round((data.markup - 1) * 100); render(); }
 function rows() {
   const rate = Number($('rate').value) || data.rate, m = 1 + (Number($('margin').value) || 0) / 100, qty = Number($('qty').value) || 1000, q = $('q').value.trim().toLowerCase();
+  const custom = Number($('rate').value) !== data.rate || Number($('margin').value) !== Math.round((data.markup - 1) * 100);
   return data.services.filter(s => (filter === 'all' || s.platform === filter) && (!q || (s.name + s.category).toLowerCase().includes(q))).map(s => {
-    const cost1000 = s.rate * rate, price1000 = Math.ceil(cost1000 * m / 50) * 50;
+    const cost1000 = custom ? s.rate * rate : s.cost1000, price1000 = custom ? Math.ceil(cost1000 * m / 50) * 50 : s.price1000;
     const cost = cost1000 * qty / 1000, price = price1000 * qty / 1000;
     return { s, name: s.name, cost, price, profit: price - cost, pct: cost ? (price - cost) / cost * 100 : 0 };
   }).sort((a, b) => sortK === 'name' ? sortDir * a.name.localeCompare(b.name) : sortDir * (a[sortK] - b[sortK]));
@@ -109,16 +160,15 @@ function render() {
   const plats = ['all', ...Object.keys(NAMES).filter(p => data.services.some(s => s.platform === p))];
   $('chips').innerHTML = plats.map(p => `<button type="button" class="chip" data-f="${p}" aria-pressed="${p === filter}">${p === 'all' ? 'Tout' : NAMES[p]}</button>`).join('');
   const r = rows(), qty = Number($('qty').value) || 1000;
-  const avg = r.length ? r.reduce((a, x) => a + x.pct, 0) / r.length : 0;
-  const best = r.slice().sort((a, b) => b.profit - a.profit)[0];
+  const avg = r.length ? r.reduce((a, x) => a + x.pct, 0) / r.length : 0, best = r.slice().sort((a, b) => b.profit - a.profit)[0];
   $('sum').innerHTML = `<div><small>Produits affichés</small><b>${r.length}</b></div><div><small>Marge moyenne</small><b>${avg.toFixed(0)} %</b></div><div><small>Meilleur gain pour ${qty.toLocaleString('fr-FR')}</small><b>${best ? fc(best.profit) : '—'}</b></div>`;
-  $('hint').textContent = `Simulation : avec ${$('margin').value || 0} % de marge et 1 $ = ${$('rate').value} FC, voici ce que tu gagnes pour ${qty.toLocaleString('fr-FR')} unités vendues.`;
-  $('body').innerHTML = r.slice(0, 300).map(x => `<tr><td>${esc(x.name)}<div class="pf">${esc(NAMES[x.s.platform])} · n° ${x.s.id} · coût ${fc(x.cost)}</div></td><td>${fc(x.price)}</td><td class="${x.profit >= 0 ? 'gain' : 'loss'}">${x.profit >= 0 ? '+' : ''}${fc(x.profit)}<div class="pf">${x.pct.toFixed(0)} % du coût</div></td></tr>`).join('') || '<tr><td colspan="3" class="muted" style="text-align:center">Aucun produit.</td></tr>';
+  $('hint').textContent = `Simulation : voici ce que tu gagnes pour ${qty.toLocaleString('fr-FR')} unités vendues. Sans modification des champs ci-dessus, ce sont les vrais prix du site (par panel).`;
+  $('body').innerHTML = r.slice(0, 300).map(x => `<tr><td>${esc(x.name)}<div class="pf">${esc(NAMES[x.s.platform])} · ${esc(x.s.panel || 'Principal')} · n° ${x.s.id} · coût ${fc(x.cost)}</div></td><td>${fc(x.price)}</td><td class="${x.profit >= 0 ? 'gain' : 'loss'}">${x.profit >= 0 ? '+' : ''}${fc(x.profit)}<div class="pf">${x.pct.toFixed(0)} % du coût</div></td></tr>`).join('') || '<tr><td colspan="3" class="muted" style="text-align:center">Aucun produit.</td></tr>';
 }
 ['rate','margin','qty','q'].forEach(id => $(id).addEventListener('input', render));
 $('reset').addEventListener('click', reset);
 $('chips').addEventListener('click', e => { const b = e.target.closest('.chip'); if (b) { filter = b.dataset.f; render(); } });
-document.querySelectorAll('th').forEach(th => th.addEventListener('click', () => { const k = th.dataset.k; sortDir = sortK === k ? -sortDir : -1; sortK = k; render(); }));
+document.querySelectorAll('th[data-k]').forEach(th => th.addEventListener('click', () => { const k = th.dataset.k; sortDir = sortK === k ? -sortDir : -1; sortK = k; render(); }));
 </script>
 </body>
 </html>

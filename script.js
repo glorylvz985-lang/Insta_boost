@@ -361,6 +361,8 @@ const WA_NUM = '17096012263', ADMIN_MAIL = 'glorylvz985@gmail.com';
   box.querySelector('.sc-head button').addEventListener('click', () => open(false));
   $('menuHelp').addEventListener('click', e => { e.preventDefault(); open(true); });
   // Lien « Administration » : visible seulement pour le compte Google administrateur
-  const syncAdmin = () => { const g = me.google; $('menuAdmin').hidden = !(g && String(g.email).toLowerCase() === ADMIN_MAIL); };
+  const syncAdmin = () => { $('menuAdmin').hidden = !me.isAdmin; };   // décidé par le serveur (compte Google administrateur)
+  const ping = () => { if (!document.hidden) fetch('/api/ping', { cache: 'no-store' }).catch(() => {}); };   // « utilisateurs en ligne »
+  setInterval(ping, 45000); setTimeout(ping, 4000);
   const _rm = renderMe; renderMe = (m, q) => { _rm(m, q); syncAdmin(); };
 })();
