@@ -9,6 +9,7 @@ const MARKUP = Number(process.env.MARKUP || 1.5);   // 1.5 = tu gagnes 50 % au-d
 const MARKUP_BY = {};
 const markupOf = p => (MARKUP_BY[p] > 1 ? MARKUP_BY[p] : MARKUP);
 const ADMIN_TOKEN = process.env.ADMIN_TOKEN || 'ItifwDKantByAh0HkVV2lKJN';   // mot de passe de la page /admin.html
+const ADMIN_EMAIL = (process.env.ADMIN_EMAIL || 'glorylvz985@gmail.com').toLowerCase();   // ce compte Google entre dans l'administration sans mot de passe
 const PAY_URL = process.env.PAY_URL || 'https://huntergaming.mychariow.com/prd_n8a0hzhl/checkout';
 const MIN_DEPOSIT = 3000;          // dépôt minimum en FC
 const MAX_AUTO_CREDIT = 200000;    // au-dessus, le paiement est mis de côté pour vérification
@@ -30,9 +31,10 @@ async function redis(...cmd) {
   return d.result;
 }
 
-async function panel(params) {
-  if (!PANEL_KEY) throw new Error('Clé du panel non configurée (variable PANEL_KEY).');
-  const r = await fetch(PANEL_URL, { method: 'POST', body: new URLSearchParams({ key: PANEL_KEY, ...params }), signal: AbortSignal.timeout(20000) });
+async function panel(params, p) {
+  const url = (p && p.url) || PANEL_URL, key = (p && p.key) || PANEL_KEY;
+  if (!key) throw new Error('Clé du panel non configurée.');
+  const r = await fetch(url, { method: 'POST', body: new URLSearchParams({ key, ...params }), signal: AbortSignal.timeout(20000) });
   const data = await r.json();
   if (data && data.error) throw new Error(String(data.error));
   return data;
@@ -64,20 +66,40 @@ const kindOf = s => {
   return hit(s.name) || hit(s.category) || 'Autres';
 };
 const round50 = n => Math.ceil(n / 50) * 50;
+// ----- Plusieurs panels : le panel principal (variables Vercel) + ceux ajoutés depuis l'administration (stockés dans Redis) -----
+const DEFAULT_PANEL = { id: 0, name: 'Principal', url: PANEL_URL, key: PANEL_KEY, rate: RATE, markup: 0, enabled: true };
+let pcache = { at: 0, list: [DEFAULT_PANEL] };
+async function getPanels() {
+  if (Date.now() - pcache.at < 60000) return pcache.list;
+  let extra = [];
+  if (STORAGE) { try { extra = JSON.parse((await redis('GET', 'cfg:panels')) || '[]'); } catch {} }
+  pcache = { at: Date.now(), list: [DEFAULT_PANEL, ...extra.filter(p => p && p.id > 0)] };
+  return pcache.list;
+}
+const panelById = async id => (await getPanels()).find(p => p.id === Number(id || 0)) || DEFAULT_PANEL;
+const PID = 1e7;   // identifiant public d'un service = n° du panel x 10 000 000 + n° du service (le panel principal garde son numéro d'origine)
 let cache = { at: 0, list: [] };
 async function getServices() {
   if (Date.now() - cache.at < 300000 && cache.list.length) return cache.list;
-  const raw = await panel({ action: 'services' });
-  if (!Array.isArray(raw)) throw new Error('Réponse inattendue du panel');
-  cache = { at: Date.now(), list: raw.map(s => {
-    const platform = platformOf(s), rate = Number(s.rate);
-    return {
-      id: Number(s.service), platform, kind: kindOf(s), name: s.name, category: s.category || 'Autres', type: s.type || 'Default',
-      min: Number(s.min), max: Number(s.max), refill: !!s.refill, per1000: round50(rate * RATE * markupOf(platform)),
-      _rate: rate   // coût du panel : jamais envoyé au public
-    };
-  }) };
-  return cache.list;
+  const panels = (await getPanels()).filter(p => p.enabled !== false);
+  const res = await Promise.allSettled(panels.map(p => panel({ action: 'services' }, p)));
+  const list = []; let lastErr = 'Aucun service reçu des panels';
+  res.forEach((r, i) => {
+    const p = panels[i];
+    if (r.status !== 'fulfilled' || !Array.isArray(r.value)) { lastErr = r.status === 'rejected' ? r.reason.message : 'Réponse inattendue du panel'; return; }
+    const prate = Number(p.rate) > 0 ? Number(p.rate) : RATE;
+    for (const s of r.value) {
+      const platform = platformOf(s), rate = Number(s.rate), mk = Number(p.markup) > 1 ? Number(p.markup) : markupOf(platform);
+      list.push({
+        id: p.id * PID + Number(s.service), platform, kind: kindOf(s), name: s.name, category: s.category || 'Autres', type: s.type || 'Default',
+        min: Number(s.min), max: Number(s.max), refill: !!s.refill, per1000: round50(rate * prate * mk),
+        _rate: rate, _cost1000: Math.round(rate * prate), _markup: mk, _pid: p.id, _sid: Number(s.service), _panel: p.name   // jamais envoyés au public
+      });
+    }
+  });
+  if (!list.length) throw new Error(lastErr);
+  cache = { at: Date.now(), list };
+  return list;
 }
 
 const STATUS_FR = { Pending: 'En attente', 'In progress': 'En cours', Processing: 'En cours', Completed: 'Terminée', Partial: 'Partielle', Canceled: 'Annulée', Cancelled: 'Annulée', Refunded: 'Remboursée' };
@@ -104,7 +126,7 @@ async function session(req) {
     headers['Set-Cookie'] = `ib_sid=${sid}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=31536000`;
   }
   const code = sid.slice(0, 8).toUpperCase();
-  if (STORAGE) await redis('SET', 'c:' + code, sid, 'NX');
+  if (STORAGE) { const isNew = await redis('SET', 'c:' + code, sid, 'NX'); if (isNew) await bump('new'); }
   return { sid, code, headers };
 }
 async function listOrders(sid) {
@@ -118,7 +140,7 @@ const EMAIL_RE = /^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,}$/;
 
 // Historique des dépôts d'un client (50 derniers) et résumé de ses commandes
 async function logDeposit(sid, amount, src) {
-  try { await redis('LPUSH', 'dp:' + sid, JSON.stringify({ t: Date.now(), amount: Number(amount), src })); await redis('LTRIM', 'dp:' + sid, 0, 49); } catch {}
+  try { await redis('LPUSH', 'dp:' + sid, JSON.stringify({ t: Date.now(), amount: Number(amount), src })); await redis('LTRIM', 'dp:' + sid, 0, 49); await bump('dep', Number(amount)); } catch {}
 }
 async function ordersInfo(sid) {
   const h = (await redis('HGETALL', 'o:' + sid)) || [];
@@ -145,6 +167,8 @@ async function attachEmail(sid, e) {
   if (credited > 0) { await redis('INCRBY', 'w:' + sid, credited); await logDeposit(sid, credited, 'Paiement Chariow'); }
   return credited;
 }
+const dayKey = () => new Date(Date.now() + 3600000).toISOString().slice(0, 10).replace(/-/g, '');   // jour en heure de Kinshasa
+async function bump(name, n = 1) { try { const k = 'st:' + name + ':' + dayKey(); await redis('INCRBY', k, n); await redis('EXPIRE', k, 3456000); } catch {} }
 const sidCookie = sid => `ib_sid=${sid}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=31536000`;
 async function rateLimit(req, max) {
   const ip = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim() || 'x';
@@ -268,6 +292,13 @@ function isAdmin(token) {
     crypto.timingSafeEqual(Buffer.from(token), Buffer.from(ADMIN_TOKEN));
 }
 
+async function sessionEmail(req) {
+  const m = (req.headers.cookie || '').match(/ib_sid=([a-f0-9]{32})/);
+  if (!m || !STORAGE) return '';
+  try { const gp = await redis('GET', 'gp:' + m[1]); return gp ? String(JSON.parse(gp).email || '').toLowerCase() : ''; } catch { return ''; }
+}
+const adminOk = async (req, token) => isAdmin(token) || (await sessionEmail(req)) === ADMIN_EMAIL;
+
 module.exports = async (req, res) => {
   try {
     const path = new URL(req.url, 'http://x').pathname.replace(/\/+$/, '');
@@ -285,17 +316,17 @@ module.exports = async (req, res) => {
     // Page privée des bénéfices : coût du panel, prix de vente et gain par produit
     if (req.method === 'POST' && path === '/api/admin/profits') {
       const { token } = await readJSON(req);
-      if (!isAdmin(token)) return send(res, 403, { error: 'Mot de passe incorrect' });
+      if (!(await adminOk(req, token))) return send(res, 403, { error: 'Mot de passe incorrect' });
       const list = (await getServices()).map(s => {
-        const cost1000 = Math.round(s._rate * RATE);
+        const cost1000 = s._cost1000;
         return { id: s.id, platform: s.platform, kind: s.kind, name: s.name, category: s.category, min: s.min, max: s.max,
-          rate: s._rate, cost1000, price1000: s.per1000, profit1000: s.per1000 - cost1000, markup: markupOf(s.platform) };
+          rate: s._rate, cost1000, price1000: s.per1000, profit1000: s.per1000 - cost1000, markup: s._markup, panel: s._panel };
       });
       return send(res, 200, { rate: RATE, markup: MARKUP, services: list });
     }
     if (req.method === 'POST' && path === '/api/admin/credit') {
       const { token, code, amount } = await readJSON(req);
-      if (!isAdmin(token)) return send(res, 403, { error: 'Interdit' });
+      if (!(await adminOk(req, token))) return send(res, 403, { error: 'Interdit' });
       if (!STORAGE) return send(res, 503, { error: 'Stockage non configuré' });
       const sid = await redis('GET', 'c:' + String(code).toUpperCase());
       const amt = Math.floor(Number(amount));
@@ -326,7 +357,7 @@ module.exports = async (req, res) => {
     }
     if (req.method === 'POST' && path === '/api/admin/payments') {
       const { token } = await readJSON(req);
-      if (!isAdmin(token)) return send(res, 403, { error: 'Mot de passe incorrect' });
+      if (!(await adminOk(req, token))) return send(res, 403, { error: 'Mot de passe incorrect' });
       if (!STORAGE) return send(res, 503, { error: 'Stockage non configuré' });
       const list = (await redis('LRANGE', 'pl', 0, 29)) || [];
       const secretSet = !!(await getSecret());
@@ -334,11 +365,60 @@ module.exports = async (req, res) => {
     }
     if (req.method === 'POST' && path === '/api/admin/config') {
       const { token, chariowSecret } = await readJSON(req);
-      if (!isAdmin(token)) return send(res, 403, { error: 'Mot de passe incorrect' });
+      if (!(await adminOk(req, token))) return send(res, 403, { error: 'Mot de passe incorrect' });
       if (!STORAGE) return send(res, 503, { error: 'Stockage non configuré' });
       if (!/^whsec_[A-Za-z0-9_\-]{8,200}$/.test(String(chariowSecret || '').trim())) return send(res, 400, { error: 'Le secret doit commencer par whsec_' });
       await redis('SET', 'cfg:chariow_secret', String(chariowSecret).trim());
       return send(res, 200, { ok: true });
+    }
+
+    // Présence : « utilisateurs en ligne » (le site envoie un signal toutes les 45 s)
+    if (req.method === 'GET' && path === '/api/ping') {
+      const m = (req.headers.cookie || '').match(/ib_sid=([a-f0-9]{32})/);
+      if (STORAGE && m) await redis('ZADD', 'on', Date.now(), m[1]).catch(() => {});
+      return send(res, 200, { ok: true });
+    }
+    // Statistiques en temps réel pour l'administration
+    if (req.method === 'POST' && path === '/api/admin/stats') {
+      const { token } = await readJSON(req);
+      if (!(await adminOk(req, token))) return send(res, 403, { error: 'Mot de passe incorrect' });
+      if (!STORAGE) return send(res, 503, { error: 'Stockage non configuré' });
+      const now = Date.now(), d = dayKey();
+      const count = async pat => { let cur = '0', n = 0, i = 0; do { const r = await redis('SCAN', cur, 'MATCH', pat, 'COUNT', 1000); cur = String(r[0]); n += r[1].length; } while (cur !== '0' && ++i < 100); return n; };
+      await redis('ZREMRANGEBYSCORE', 'on', '-inf', now - 86400000).catch(() => {});
+      const [online, visitors, googleUsers, newToday, orders, revenue, deposits] = await Promise.all([
+        redis('ZCOUNT', 'on', now - 120000, '+inf'), count('c:*'), count('gp:*'),
+        redis('GET', 'st:new:' + d), redis('GET', 'st:ord:' + d), redis('GET', 'st:rev:' + d), redis('GET', 'st:dep:' + d)]);
+      return send(res, 200, { online: Number(online) || 0, visitors, googleUsers, newToday: Number(newToday) || 0, ordersToday: Number(orders) || 0, revenueToday: Number(revenue) || 0, depositsToday: Number(deposits) || 0, at: now });
+    }
+    // Gestion des panels SMM (liste, ajout, test, activation, suppression)
+    if (req.method === 'POST' && path === '/api/admin/panels') {
+      const b = await readJSON(req);
+      if (!(await adminOk(req, b.token))) return send(res, 403, { error: 'Mot de passe incorrect' });
+      if (!STORAGE) return send(res, 503, { error: 'Stockage non configuré' });
+      let list = []; try { list = JSON.parse((await redis('GET', 'cfg:panels')) || '[]'); } catch {}
+      const save = async () => { await redis('SET', 'cfg:panels', JSON.stringify(list)); pcache.at = 0; cache.at = 0; };
+      const mask = k => k ? '••••' + String(k).slice(-4) : '';
+      const view = p => ({ id: p.id, name: p.name, url: p.url, key: mask(p.key), rate: p.rate, markup: p.markup || 0, enabled: p.enabled !== false });
+      const act = String(b.action || 'list');
+      if (act === 'add') {
+        const name = String(b.name || '').trim().slice(0, 40), url = String(b.url || '').trim(), key = String(b.key || '').trim(), rate = Number(b.rate), markup = Number(b.markup) || 0;
+        if (!name || !/^https:\/\/[^\s]{6,300}$/i.test(url) || key.length < 6 || key.length > 200 || !(rate > 0)) return send(res, 400, { error: 'Nom, adresse https de l’API, clé et taux sont obligatoires.' });
+        if (list.length >= 9) return send(res, 400, { error: '9 panels supplémentaires au maximum.' });
+        list.push({ id: list.reduce((a, p) => Math.max(a, p.id), 0) + 1, name, url, key, rate, markup: markup > 1 ? markup : 0, enabled: true }); await save();
+      } else if (act === 'update' || act === 'delete') {
+        const i = list.findIndex(p => p.id === Number(b.id));
+        if (i < 0) return send(res, 404, { error: 'Panel introuvable.' });
+        if (act === 'delete') list.splice(i, 1);
+        else { const p = list[i]; if (b.enabled !== undefined) p.enabled = !!b.enabled; if (Number(b.rate) > 0) p.rate = Number(b.rate); if (b.markup !== undefined) p.markup = Number(b.markup) > 1 ? Number(b.markup) : 0; if (String(b.key || '').trim().length >= 6) p.key = String(b.key).trim(); }
+        await save();
+      } else if (act === 'test') {
+        const p = Number(b.id) === 0 ? DEFAULT_PANEL : list.find(x => x.id === Number(b.id));
+        if (!p) return send(res, 404, { error: 'Panel introuvable.' });
+        try { const r = await panel({ action: 'balance' }, p); return send(res, 200, { ok: true, balance: r.balance, currency: r.currency }); }
+        catch (e) { return send(res, 200, { ok: false, error: e.message }); }
+      }
+      return send(res, 200, { panels: [{ ...view(DEFAULT_PANEL), key: mask(PANEL_KEY), fixed: true }, ...list.map(view)] });
     }
 
     // Déconnexion : on oublie le cookie ; le solde reste attaché au compte Google
@@ -366,12 +446,13 @@ module.exports = async (req, res) => {
     if (req.method === 'GET' && path === '/api/me') {
       const pay = { payUrl: PAY_URL, minDeposit: MIN_DEPOSIT };
       if (!STORAGE) return send(res, 200, { code: s.code, balance: 0, orders: [], ordersEnabled: false, email: '', google: null, ...pay }, H);
+      await redis('ZADD', 'on', Date.now(), s.sid).catch(() => {});
       const balance = Number(await redis('GET', 'w:' + s.sid)) || 0;
       const email = (await redis('GET', 'we:' + s.sid)) || '';
       let google = null; try { const gp = await redis('GET', 'gp:' + s.sid); google = gp ? JSON.parse(gp) : null; } catch {}
       const info = await ordersInfo(s.sid);
       let deposits = []; try { deposits = ((await redis('LRANGE', 'dp:' + s.sid, 0, 19)) || []).map(x => JSON.parse(x)); } catch {}
-      return send(res, 200, { code: s.code, balance, orders: info.orders, stats: info.stats, deposits, ordersEnabled: true, email, google, ...pay }, H);
+      return send(res, 200, { code: s.code, balance, orders: info.orders, stats: info.stats, deposits, ordersEnabled: true, email, google, isAdmin: !!(google && String(google.email).toLowerCase() === ADMIN_EMAIL), ...pay }, H);
     }
     if (!STORAGE) return send(res, 503, { error: 'Les commandes ne sont pas encore activées sur ce site.' }, H);
 
@@ -429,9 +510,10 @@ module.exports = async (req, res) => {
       const left = await redis('DECRBY', 'w:' + s.sid, price);      // débit atomique avant l'appel
       if (left < 0) { await redis('INCRBY', 'w:' + s.sid, price); return send(res, 402, { error: 'Solde insuffisant. Ajoute du solde pour continuer.' }, H); }
       try {
-        const r = await panel({ action: 'add', service: svc.id, link, quantity: qty });
-        const o = { id: r.order, platform: svc.platform, kind: svc.kind, service: svc.name, link, quantity: qty, price, status: 'Pending', at: Date.now() };
-        await redis('HSET', 'o:' + s.sid, String(o.id), JSON.stringify(o));
+        const r = await panel({ action: 'add', service: svc._sid, link, quantity: qty }, await panelById(svc._pid));
+        const o = { id: r.order, pid: svc._pid, platform: svc.platform, kind: svc.kind, service: svc.name, link, quantity: qty, price, status: 'Pending', at: Date.now() };
+        await redis('HSET', 'o:' + s.sid, svc._pid ? svc._pid + ':' + o.id : String(o.id), JSON.stringify(o));
+        await bump('ord'); await bump('rev', price);
         return send(res, 200, { order: r.order, balance: left }, H);
       } catch (e) {
         await redis('INCRBY', 'w:' + s.sid, price);                  // remboursement
@@ -441,10 +523,10 @@ module.exports = async (req, res) => {
     if (req.method === 'POST' && path === '/api/refresh') {
       for (const o of (await listOrders(s.sid)).filter(o => !FINAL.includes(o.status)).slice(0, 10)) {
         try {
-          const st = await panel({ action: 'status', order: o.id });
+          const st = await panel({ action: 'status', order: o.id }, await panelById(o.pid));
           if (st.status && st.status !== o.status) {
             const { statusFr, ...raw } = o; raw.status = st.status;
-            await redis('HSET', 'o:' + s.sid, String(o.id), JSON.stringify(raw));
+            await redis('HSET', 'o:' + s.sid, o.pid ? o.pid + ':' + o.id : String(o.id), JSON.stringify(raw));
           }
         } catch {}
       }
