@@ -283,3 +283,14 @@ html[data-theme=dark]{color-scheme:dark;--bg:#0e0c1f;--card:#1a1735;--ink:#f2f0f
 .sc-q button:hover{border-color:var(--brand);color:var(--brand2)}
 .sc-wa{display:flex;align-items:center;justify-content:center;gap:8px;margin:0 14px 14px;padding:12px;border-radius:14px;background:#25d366;color:#fff;font-weight:800;font-size:14px;text-decoration:none;text-align:center}
 .sc-note{margin:0 14px 8px;font-size:12px;color:var(--muted)}
+
+/* ---------- Boutons de paiement en bleu + bouton flottant ---------- */
+:root{--pay:linear-gradient(135deg,#2f7bff 0%,#1450e0 100%)}
+.cta-btn[href="#paiement"],#payBtn,.tb-plus,.fab-pay{background:var(--pay);color:#fff;box-shadow:0 10px 22px rgba(30,100,240,.35)}
+.cta-btn[href="#paiement"]:hover,#payBtn:hover,.fab-pay:hover{box-shadow:0 14px 28px rgba(30,100,240,.45)}
+.tb-plus{box-shadow:0 6px 14px rgba(30,100,240,.4)}
+.fab-pay{position:fixed;left:14px;bottom:calc(var(--nav-h) + 70px + env(safe-area-inset-bottom,0px));z-index:36;display:inline-flex;align-items:center;gap:8px;height:54px;padding:0 20px;border-radius:999px;font:700 14px 'Plus Jakarta Sans',system-ui,sans-serif;text-decoration:none}
+.fab-pay .i{width:20px;height:20px;stroke:#fff;stroke-width:2.6}
+body.lock .fab-pay,body[data-tab=solde] .fab-pay{display:none}
+/* « Payer » reste visible quand on défile la page Solde */
+#payBtn{position:sticky;bottom:calc(var(--nav-h) + 28px + env(safe-area-inset-bottom,0px));z-index:5}

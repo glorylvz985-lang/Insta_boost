@@ -267,6 +267,7 @@ $('year').textContent = new Date().getFullYear();
 const TAB_OF = { top: 'home', services: 'home', orders: 'orders', paiement: 'solde', compte: 'profil', how: 'profil', faq: 'profil' };
 function showTab(t, focusCatalog) {
   document.querySelectorAll('.tab').forEach(x => { x.hidden = x.dataset.tab !== t; });
+  document.body.dataset.tab = t;
   document.querySelectorAll('.bottom-nav a').forEach(a => a.classList.toggle('on', a.dataset.t === t));
   if (focusCatalog) $('catChips').scrollIntoView({ behavior: 'smooth', block: 'start' }); else window.scrollTo(0, 0);
   if (t === 'orders' && me.ordersEnabled !== false) post('/api/refresh').then(() => loadMe(true)).catch(() => {});
